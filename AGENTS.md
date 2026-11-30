@@ -16,7 +16,7 @@ especially cancellation and filenames containing shell metacharacters.
 The application's scope is directory navigation and selection, creating a
 directory as a navigation destination, creating an empty named file, renaming a
 selected file or directory without replacing existing entries, moving a selected
-entry to the system Trash after exact typed-name confirmation, explicit file
+entry to the system Trash after typed name confirmation, explicit file
 preview/opening, copying the selected path to the system clipboard,
 copying a file or directory through the macOS clipboard and confirming its
 full destination path before pasting,
@@ -34,9 +34,11 @@ File creation must be exclusive: never overwrite an existing file, directory, or
 symlink. Never execute a selected file directly, edit existing contents inside
 cdd, or return a file as a selected directory. File actions preserve browsing
 state and the stdout contract.
-Deletion must always use the operating system's recoverable Trash. Require an
-exact basename in an initially empty confirmation field, reject mismatches, and
-never fall back to permanent deletion when Trash is unavailable or fails.
+Deletion must always use the operating system's recoverable Trash. Start with
+an empty confirmation field. Accept the first four Unicode code points of the
+basename or the exact full basename. Shorter names require the full basename.
+Reject mismatches and never fall back to permanent deletion when Trash fails
+or is unavailable.
 
 Minimize dependencies. Prefer the standard library; remaining external modules
 must have a clear purpose and verifiable maintainers. Currently only the Go

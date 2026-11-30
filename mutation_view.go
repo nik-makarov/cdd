@@ -8,12 +8,13 @@ import (
 func (m browser) mutationView() string {
 	width, margin := m.viewWidth()
 	edit := m.mutation
+	name := filepath.Base(edit.path)
 	title, label, action := "Rename", "New name: ", "rename"
 	if edit.kind == "trash" {
-		title, label, action = "Move to Trash", "Confirm name: ", "move to Trash"
+		title, label, action = "Move to Trash", `Type "`+trashPrefix(name)+`": `, "move to Trash"
 	}
 	rows := []viewLine{
-		{{"Name: " + tail(display(filepath.Base(edit.path)), max(1, width-6)), m.styles.strong}},
+		{{"Name: " + tail(display(name), max(1, width-6)), m.styles.strong}},
 		{{label, m.styles.strong}, {tail(display(edit.input)+"_", max(1, width-textWidth(label))), m.styles.accent}},
 	}
 	if edit.busy {

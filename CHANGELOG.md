@@ -23,9 +23,9 @@ version is published on GitHub. Development history is recorded separately in
 - Open the highlighted dir in Finder on macOS using `f` or the Finder button,
   including current/parent dirs and dir links, while retaining the cdd selection.
 - Move a file, folder, or symlink to the system Trash using Cmd+Backspace on
-  macOS, Ctrl+Backspace on Linux, or the Delete button. Require its exact name
-  in a blank confirmation field; refuse mismatches and never permanently delete
-  when Trash is unavailable. Linux uses `gio` from GLib.
+  macOS, Ctrl+Backspace on Linux, or the Delete button. Confirm with the first
+  four characters of the name, or the whole name if shorter. Linux uses `gio`
+  from GLib.
 - Rename the highlighted file, folder, or symlink with `r` or the Rename button,
   preserving contents and refusing to overwrite existing entries.
 - Create an empty named file with Shift+N inside the highlighted folder or beside
@@ -112,7 +112,7 @@ version is published on GitHub. Development history is recorded separately in
 ### Fixed
 
 - Recognize Finder's Cmd+Delete (Backspace) shortcut in Ghostty/agterm on macOS,
-  including their legacy Ctrl+U encoding. Keep exact-name confirmation and leave
+  including their legacy Ctrl+U encoding. Keep typed confirmation and leave
   Linux Ctrl+U unchanged.
 - Keep previously loaded zsh/bash functions working after a binary update, even
   when they do not set the newer shell-integration marker.

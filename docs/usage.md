@@ -79,7 +79,7 @@ in cdd stops the active preview. Neither action chooses a shell directory.
 | `y` / Copy Path button | Copy the highlighted file or dir's absolute path to the clipboard |
 | Cmd+C / Copy button (macOS) | Copy the highlighted file or folder to the file clipboard |
 | Cmd+V / Paste button (macOS) | Review the destination path, then press Enter to paste or Esc to cancel |
-| Cmd+Backspace (macOS) / Ctrl+Backspace (Linux) / Delete button | Move to Trash after exact name confirmation |
+| Cmd+Backspace (macOS) / Ctrl+Backspace (Linux) / Delete button | Move to Trash after typing the first four characters of the name (whole name if shorter) |
 | Enter / Esc while naming | Create the directory or file / cancel name input |
 | `.` | Toggle hidden directories |
 | `~` | Go to the home directory |
@@ -244,10 +244,11 @@ entry; hidden names become visible. Shell directory selection stays unchanged.
 ## Move a file or dir to Trash
 
 Highlight an entry and press Cmd+Backspace on macOS, Ctrl+Backspace on Linux, or
-click Delete above the shortcut hints. The prompt shows the target path and name
-with an empty `Confirm name:` field. Type the complete name, including its case
-and any leading or trailing spaces, then press Enter. A mismatch leaves the
-prompt open and moves nothing. Backspace edits; Esc cancels before confirmation.
+click Delete above the shortcut hints. The prompt shows the target and the
+characters to type in the empty field. Enter the first four characters of the
+name, matching case and spaces, then press Enter. For example, type `repo` for
+`report.txt` or `log` for `log`. The full name also works. A mismatch leaves
+the prompt open. Backspace edits the input and Esc cancels.
 Other actions and mouse navigation do not change the target while the prompt is
 open. Finish any active filter or naming input before using this shortcut.
 

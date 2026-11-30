@@ -12,7 +12,8 @@ shell. A small Go CLI for macOS and Linux with zsh and bash integration.
 - On macOS, copy a file or folder with Cmd+C and paste with Cmd+V. Review the
   destination path and press Enter to confirm. The clipboard works with Finder.
 - Move an entry to Trash with Cmd+Backspace (macOS), Ctrl+Backspace (Linux), or
-  the Delete button, after typing its exact name. Linux requires `gio` from GLib.
+  the Delete button. Type the first four characters of its name, or the whole
+  name if shorter. Linux requires `gio` from GLib.
 - Preview a file with Space: Quick Look on macOS, a text viewer on Linux.
 - Open a file in its default application with Enter while keeping cdd open.
 - Open a folder or file in an editor with `z`: Zed, then VS Code. Reuse open

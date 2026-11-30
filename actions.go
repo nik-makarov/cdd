@@ -138,8 +138,8 @@ func validateActionPath(action externalAction) error {
 	}
 	if action.kind == "trash" {
 		if action.target == nil || !action.target.busy || action.target.kind != "trash" ||
-			action.path != action.target.resolved || action.target.input != filepath.Base(action.target.path) {
-			return errors.New("Trash requires an exact name confirmation")
+			action.path != action.target.resolved || !action.target.trashConfirmed() {
+			return errors.New("Trash requires a matching name confirmation")
 		}
 		return action.target.validate()
 	}

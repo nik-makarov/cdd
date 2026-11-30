@@ -40,8 +40,9 @@ Keys:
   y              Copy the highlighted file/dir path to the clipboard
   Cmd+C / Cmd+V  Copy / paste a file or dir on macOS (also Copy / Paste buttons)
                  Review the full destination, then Enter to paste or Esc to cancel
-  Cmd+Backspace  Move to Trash after typing the exact name (macOS)
-  Ctrl+Backspace Move to Trash after typing the exact name (Linux; requires gio)
+  Cmd+Backspace  Move to Trash (macOS)
+  Ctrl+Backspace Move to Trash (Linux, requires gio)
+                 Type the first four characters of the name, or the whole name if shorter
   Space          Preview file (Quick Look on macOS; text preview on Linux)
   Configured key Open dir/file in editor (Zed, then VS Code)
   /              Filter names (Esc finishes; Enter confirms in tree)

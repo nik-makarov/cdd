@@ -969,3 +969,11 @@ entries, keep private data out, and distinguish local work from publication.
   `make check build` passed. Updated `recent.go`, `recent_view.go`, `browser.go`,
   `mouse.go`, `recent_test.go`, `cli.go`, `README.md`, `CHANGELOG.md`,
   `docs/usage.md`, `docs/architecture.md`, and this journal.
+- `2026-11-30T23:28:32Z` — Show and accept the first four Unicode characters
+  of the selected name for Trash confirmation. Short names require the whole
+  name, and full names still work. Tests covered Cyrillic input, case, spaces,
+  mismatches, and moving files, directories, and symlinks to a temporary Trash
+  in both views. `make check build` passed and the built CLI showed the new
+  rule in its help. Updated `trash.go`, `actions.go`, `mutation_view.go`,
+  `trash_test.go`, `cli.go`, `AGENTS.md`, `README.md`, `CHANGELOG.md`,
+  `docs/usage.md`, `docs/architecture.md`, `docs/testing.md`, and this journal.

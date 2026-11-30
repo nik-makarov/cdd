@@ -34,7 +34,8 @@ guards. Shifted ASCII keys are covered in legacy and CSI-u input.
 Rename checks cover both modes, literal and hidden names, nonempty dirs, symlinks,
 overwrite refusal, invalid names, replaced-source detection, protected locations,
 button hit testing, cancellation, terminal sanitization, and text-input precedence.
-Trash checks cover exact case/whitespace/Unicode matching, blank initial input,
+Trash checks cover four-character prefixes, full names, exact case and
+whitespace, multibyte characters, short names, blank initial input,
 frozen immutable targets, refusal of replaced entries, in-flight input locking,
 both views, nonempty dirs, symlinks, and refreshed focus. A fake `gio` moves fixtures
 into an isolated temporary Trash dir; failures, no-op commands, missing support,
@@ -42,7 +43,7 @@ and cancellation preserve source data and require a fresh confirmation. Tests
 also check platform shortcuts, ignored repeat/release events, input precedence,
 button hit testing, tiny confirmation views, and literal native-command arguments.
 Legacy Cmd+Backspace checks feed Ghostty/agterm's `0x15` byte through the decoder
-and both browsing modes. They verify blank confirmation, exact-name enforcement,
+and both browsing modes. They verify blank confirmation, mismatch rejection,
 repeat safety, cancellation, input precedence, and no Ctrl+U alias on Linux.
 The native macOS check and fake-CLI move checks also start with decoded shortcuts.
 The standard suite never touches the user's system Trash. On macOS, opt into

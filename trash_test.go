@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-func TestTrashRequiresExactTypedName(t *testing.T) {
+func TestTrashRequiresTypedConfirmation(t *testing.T) {
 	root := fixture(t)
 	name := " Case \u754c ' $() ; file "
 	if err := os.WriteFile(filepath.Join(root, name), nil, 0o600); err != nil {
@@ -23,18 +23,18 @@ func TestTrashRequiresExactTypedName(t *testing.T) {
 	if m.mutation == nil || m.mutation.input != "" || m.action.kind != "" {
 		t.Fatal("delete shortcut must show a blank confirmation prompt")
 	}
-	for _, value := range []string{"", strings.TrimSpace(name), strings.ToLower(name), name + "x", filepath.Join(root, name)} {
+	for _, value := range []string{"", " Ca", " cas", "Case", " CasX", strings.TrimSpace(name), name + "x", filepath.Join(root, name)} {
 		m.mutation.input = value
 		m = press(m, "enter", "")
-		if m.action.kind != "" || m.mutation.busy || !strings.Contains(m.message, "Name does not match") {
-			t.Fatal("a mismatching name must never queue deletion")
+		if m.action.kind != "" || m.mutation.busy || m.message == "" {
+			t.Fatalf("unexpected confirmation result for %q", value)
 		}
 	}
 	m.mutation.input = ""
-	m = press(m, "text", name)
+	m = press(m, "text", " Cas")
 	m = press(m, "enter", "")
 	if m.action.kind != "trash" || !m.mutation.busy || m.selected != "" {
-		t.Fatal("only the exact name may queue Trash")
+		t.Fatal("typing the first four characters and pressing Enter must queue Trash")
 	}
 	for _, key := range []string{"trash", "enter", "esc", "down", "r", "mouse-left"} {
 		before := *m.mutation
@@ -45,6 +45,37 @@ func TestTrashRequiresExactTypedName(t *testing.T) {
 	}
 	if m.action.target == m.mutation {
 		t.Fatal("worker must receive an immutable snapshot")
+	}
+}
+
+func TestTrashConfirmationLength(t *testing.T) {
+	const prefix = "\u0444\u0430\u0439\u043b"
+	for _, tt := range []struct {
+		name, input string
+		accept      bool
+	}{
+		{"ab", "a", false},
+		{"ab", "ab", true},
+		{prefix, prefix, true},
+		{prefix + ".txt", "\u0444\u0430\u0439", false},
+		{prefix + ".txt", prefix, true},
+		{prefix + ".txt", prefix + ".txt", true},
+	} {
+		t.Run(tt.name+"/"+tt.input, func(t *testing.T) {
+			root := t.TempDir()
+			if err := os.WriteFile(filepath.Join(root, tt.name), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			m := press(focus(t, loadBrowser(t, root), tt.name), "trash", "")
+			m = press(m, "text", tt.input)
+			if m.action.kind != "" {
+				t.Fatal("typing without Enter must not queue Trash")
+			}
+			m = press(m, "enter", "")
+			if got := m.action.kind == "trash"; got != tt.accept {
+				t.Fatalf("queued Trash = %t, want %t", got, tt.accept)
+			}
+		})
 	}
 }
 
@@ -75,7 +106,7 @@ func TestTrashMovesEntriesAndRefreshesBothViews(t *testing.T) {
 			key, _ := decodeKey([]byte(shortcut), false)
 			m.handle(key)
 			before := m.mutation.info
-			m = press(m, "text", name)
+			m = press(m, "text", name[:4])
 			m = press(m, "enter", "")
 			action := m.action
 			m.action = externalAction{}
@@ -253,7 +284,7 @@ func TestTrashLegacyMacShortcut(t *testing.T) {
 			m = press(m, "text", name+"wrong")
 			m = press(m, "enter", "")
 			if m.action.kind != "" || m.mutation.busy {
-				t.Fatal("legacy shortcut must retain exact name confirmation")
+				t.Fatal("legacy shortcut accepted an incorrect confirmation")
 			}
 			m = press(m, "esc", "")
 			if _, err := os.Lstat(filepath.Join(root, name)); err != nil {
@@ -299,7 +330,7 @@ func TestTrashCommandArgumentsAndButton(t *testing.T) {
 		for _, height := range []int{4, 8, 24} {
 			m.height = height
 			view := plainFrame(m.view())
-			if len(strings.Split(view, "\n")) != height || !strings.Contains(view, "Confirm name:") {
+			if len(strings.Split(view, "\n")) != height || !strings.Contains(view, `Type "regu": _`) {
 				t.Fatal("confirmation input must remain visible at small sizes")
 			}
 		}

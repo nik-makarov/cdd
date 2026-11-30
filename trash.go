@@ -56,10 +56,20 @@ func (m *browser) beginTrash() {
 	m.lastClick = mouseClick{}
 }
 
+func trashPrefix(name string) string {
+	runes := []rune(name)
+	return string(runes[:min(4, len(runes))])
+}
+
+func (edit entryMutation) trashConfirmed() bool {
+	name := filepath.Base(edit.path)
+	return edit.input == name || edit.input == trashPrefix(name)
+}
+
 func (m *browser) confirmTrash() {
 	edit := m.mutation
-	if edit.input != filepath.Base(edit.path) {
-		m.message = "Name does not match; nothing was moved to Trash"
+	if !edit.trashConfirmed() {
+		m.message = "Confirmation does not match the name"
 		return
 	}
 	if err := edit.validate(); err != nil {

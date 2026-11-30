@@ -18,9 +18,10 @@ No overwrite fallback is used. Current/starting locations and ancestors are
 protected. Modal input freezes the target; successful renames invalidate affected
 tree branches and refresh selection. Footer action hit testing shares rendered
 button rows and respects clipped layouts.
-Trash uses the same frozen target and identity checks, with an initially blank
-exact-basename confirmation. The worker receives an immutable snapshot and
-revalidates it before invocation. macOS calls
+Trash uses the same frozen target and identity checks. The initially blank
+field accepts the first four Unicode code points of the basename or the full
+basename. The worker rechecks the confirmation and file identity from an
+immutable snapshot before invocation. macOS calls
 [Foundation's Trash API](https://developer.apple.com/documentation/foundation/filemanager/trashitem(at:resultingitemurl:))
 through a fixed JXA script; Linux calls `gio trash -- PATH`, using
 [GLib's recoverable Trash operation](https://gnome.pages.gitlab.gnome.org/gtk/gio/method.File.trash.html).
@@ -77,7 +78,7 @@ the highlighted directory. It does not execute external commands to list entries
 | `file_clipboard.go`, `bracketed_paste.go` | macOS file URLs and terminal paste input |
 | `paste.go`, `entry_copy.go` | Destination review and exclusive file or directory copying |
 | `mutation.go`, `rename_*.go` | Frozen targets, exclusive renaming, and listing refresh |
-| `trash.go` | Exact-name confirmation and system Trash commands |
+| `trash.go` | Typed name confirmation and system Trash commands |
 | `entry_buttons.go`, `mutation_view.go` | Entry action buttons and modal name input |
 | `config.go`, `config/default.json` | Embedded key defaults and validated user overrides |
 | `terminal.go` | Raw terminal mode, key decoding, rendering, resize and signal handling |
@@ -120,7 +121,7 @@ navigation or clicks.
 On macOS, the legacy byte `0x15` also opens Trash confirmation because
 [Ghostty's default Cmd+Backspace binding](https://github.com/ghostty-org/ghostty/blob/main/src/config/Config.zig)
 emits Ctrl+U even in kitty mode; agterm inherits that binding. This fallback is
-limited to macOS, cannot distinguish legacy Ctrl+U, and never bypasses exact-name
+limited to macOS, cannot distinguish legacy Ctrl+U, and never bypasses typed
 confirmation. The unambiguous kitty Ctrl+U report remains ignored.
 
 Mouse input uses [xterm button tracking and SGR coordinates](https://invisible-island.net/xterm/ctlseqs/ctlseqs.html#h2-Mouse-Tracking),

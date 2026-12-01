@@ -1,7 +1,13 @@
 package main
 
-import "os"
+import (
+	"os"
+
+	"github.com/nik-makarov/cdd/internal/cli"
+)
+
+var version = "dev"
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+	os.Exit(cli.Run(os.Args[1:], os.Stdout, os.Stderr, version))
 }

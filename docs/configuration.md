@@ -1,6 +1,6 @@
 # Configuration
 
-Override the [embedded defaults](../config/default.json) in your user
+Override the [embedded defaults](../internal/settings/default.json) in your user
 configuration directory.
 
 | System | File |

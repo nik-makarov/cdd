@@ -33,8 +33,8 @@ Cross-compiling verifies the build only.
 For input-decoder or argument-parser changes, run the corresponding fuzz target.
 
 ```sh
-go test -run '^$' -fuzz FuzzDecodeKey -fuzztime=10s
-go test -run '^$' -fuzz FuzzParseArgsCompatibility -fuzztime=10s
+go test ./internal/picker -run '^$' -fuzz FuzzDecodeKey -fuzztime=10s
+go test ./internal/cli -run '^$' -fuzz FuzzParseArgsCompatibility -fuzztime=10s
 ```
 
 The default suite uses temporary directories and stand-in desktop commands.
@@ -43,8 +43,8 @@ Trash, verifies their identity and restores them. It requires access to Trash.
 The second uses a private pasteboard and requires a logged-in pasteboard server.
 
 ```sh
-CDD_TEST_NATIVE_TRASH=1 go test -run '^TestNativeTrash$' .
-CDD_TEST_NATIVE_FILE_CLIPBOARD=1 go test -run '^TestNativeFileClipboard$' .
+CDD_TEST_NATIVE_TRASH=1 go test ./internal/picker -run '^TestNativeTrash$'
+CDD_TEST_NATIVE_FILE_CLIPBOARD=1 go test ./internal/platform -run '^TestNativeFileClipboard$'
 ```
 
 ## Manual terminal acceptance

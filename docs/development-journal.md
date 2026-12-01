@@ -1007,3 +1007,12 @@ entries, keep private data out, and distinguish local work from publication.
   All four preview archives passed checksum and README checks. Bash and zsh
   loaded the shell function from the extracted host archive and a temporary
   source installation. Shell integration and release-tool tests passed.
+- `2026-12-01T15:33:35Z` — Split the root Go package and its tests across
+  `internal/cli`, `internal/picker`, `internal/platform`, `internal/settings`
+  and `internal/termtext`. Kept the executable and version linker symbol in
+  `main.go`. Updated the architecture, configuration and testing guides in
+  `docs/`. `make check build cross-build` passed for the host and all four
+  release targets. A local `go install .` reported the injected version.
+  In a macOS terminal, bash changed to a directory containing shell
+  metacharacters and zsh cancellation returned 130 with empty stdout.
+  An existing panes preference and NUL-delimited history survived a selection.

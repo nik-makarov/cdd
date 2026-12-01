@@ -1,23 +1,18 @@
 # Architecture
 
-cdd is a single Go application package. The shell function changes the parent
-shell's directory. The binary owns the terminal, file actions and directory
-selection. Its only persistent browsing state is the last view and up to 50
-confirmed destinations.
+The binary selects a directory and writes its path to stdout. The shell
+function reads that path and changes the parent shell's working directory.
 
 ## Application
 
-| Code | Responsibility |
+| Package | Responsibility |
 | --- | --- |
-| [cli.go](../cli.go), [shell.go](../shell.go) | Parse arguments, choose the UI terminal, return a path and an exit status |
-| [terminal.go](../terminal.go), [keyboard.go](../keyboard.go), [mouse.go](../mouse.go), [bracketed_paste.go](../bracketed_paste.go) | Decode input, dispatch events, redraw and restore terminal state |
-| [browser.go](../browser.go), [entry.go](../entry.go) | Open directories, classify entries, filter, create and select |
-| [tree.go](../tree.go), [outline.go](../outline.go) | Three-pane listing and expandable tree |
-| [view.go](../view.go), [breadcrumb.go](../breadcrumb.go), [entry_buttons.go](../entry_buttons.go) | Render styled text and map screen positions to actions |
-| [preferences.go](../preferences.go), [recent.go](../recent.go), [recent_view.go](../recent_view.go) | Store view and history, map wrapped history rows to entries |
-| [actions.go](../actions.go), [config.go](../config.go), [editor.go](../editor.go), [preview.go](../preview.go) | Validate and launch external commands, load editor bindings, preview a file |
-| [mutation.go](../mutation.go), [mutation_view.go](../mutation_view.go), [trash.go](../trash.go) | Capture targets, validate rename or Trash confirmation, refresh focus |
-| [clipboard.go](../clipboard.go), [file_clipboard.go](../file_clipboard.go), [paste.go](../paste.go), [entry_copy.go](../entry_copy.go) | Copy path text or a macOS file URL, confirm the destination and install the copy |
+| [main](../main.go) | Pass the build version, arguments and output streams to the CLI |
+| [cli](../internal/cli) | Parse flags, generate the shell function, write the selected path and return the exit status |
+| [picker](../internal/picker) | Run the terminal session, navigate the tree and panes, render the selection and handle file-action confirmations |
+| [platform](../internal/platform) | Run native commands, access the clipboard, copy entries and rename without replacing a destination |
+| [settings](../internal/settings) | Load editor bindings, resolve editor commands and persist the last view and recent directories |
+| [termtext](../internal/termtext) | Sanitize and clip text to terminal cells and choose styles for the terminal |
 
 ## Directory state
 

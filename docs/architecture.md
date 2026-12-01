@@ -1,310 +1,115 @@
 # Architecture
 
-cdd has one application package and no background service. It persists the
-last chosen view and up to 50 distinct confirmed destinations. Filters and tree
-expansion stay in memory. Concurrent sessions merge recent paths under a file
-lock and atomically replace the private, NUL-delimited history file.
-Browsing reads directory entries without recursive indexing or file-content
-reads except explicit preview. Directory creation uses one literal child name with `os.Mkdir`; it does
-not overwrite existing entries or create intermediate directories.
-Empty-file creation uses the same literal-name input with Shift+N, targeting the
-highlighted directory in both modes or the highlighted file's parent. It uses
-`os.OpenFile` with `O_CREATE|O_EXCL`, never truncation, closes immediately, and
-refreshes focus without returning a file as a directory destination.
-Rename uses an exclusive native rename (`RENAME_EXCL` on macOS,
-`RENAME_NOREPLACE` on Linux). It captures the entry with `Lstat`, resolves the
-parent without following the final symlink, and rechecks identity before moving.
-No overwrite fallback is used. Current/starting locations and ancestors are
-protected. Modal input freezes the target; successful renames invalidate affected
-tree branches and refresh selection. Footer action hit testing shares rendered
-button rows and respects clipped layouts.
-Trash uses the same frozen target and identity checks. The initially blank
-field accepts the first four Unicode code points of the basename or the full
-basename. The worker rechecks the confirmation and file identity from an
-immutable snapshot before invocation. macOS calls
-[Foundation's Trash API](https://developer.apple.com/documentation/foundation/filemanager/trashitem(at:resultingitemurl:))
-through a fixed JXA script; Linux calls `gio trash -- PATH`, using
-[GLib's recoverable Trash operation](https://gnome.pages.gitlab.gnome.org/gtk/gio/method.File.trash.html).
-Paths are literal
-arguments, and neither backend falls back to permanent deletion. Missing Trash
-support fails visibly. The modal locks during the operation; success refreshes
-the listing and failure clears confirmation for retry. Native calls run through
-the cancellable external-action runner, keeping diagnostics out of stdout.
-Finder uses the same runner with `open -b com.apple.finder PATH` on macOS.
-Validate that the highlighted path is still a dir before queuing and before
-launching, retaining logical dir links and passing the path as one literal
-argument. The footer's Finder action is independent of mutation protection, so
-current/parent locations can be opened. Buttons wrap into centered rows and
-share hit testing with their rendered positions. Files and other platforms do
-not expose Finder; the action keeps browsing and shell selection unchanged.
-Copy Path sends the highlighted logical absolute path to the external-action
-runner as literal stdin, without reading the entry, adding a newline, or using a
-shell. macOS uses `pbcopy` with a UTF-8 locale. Linux prefers `wl-copy` when
-WAYLAND_DISPLAY is set, then `xclip` when DISPLAY is set and the CLI is installed.
-The [Wayland helper](https://github.com/bugaevc/wl-clipboard/blob/master/src/wl-copy.c)
-and [X11 helper](https://github.com/astrand/xclip/blob/master/xclip.c) can retain
-stderr in a forked clipboard owner after their parent exits successfully.
-Only Linux copy actions accept `exec.ErrWaitDelay` after that successful exit;
-other errors and cancellation remain failures. Completion reports the original
-copied path through sanitized success feedback, keeping stdout and shell
-selection untouched.
-
-On macOS, Copy writes an NSURL to the system pasteboard. Paste accepts one
-local `public.file-url` item and snapshots the source and destination folder
-identities. After confirmation, `/bin/cp -pPR` copies into a private staging
-directory on the destination volume. An exclusive rename installs the completed
-copy at the displayed path. Bracketed terminal pastes never replay clipboard
-text as browsing commands. [NSPasteboard](https://developer.apple.com/documentation/appkit/nspasteboard)
-
-Panes view caches the current listing, its parent, and one level inside
-the highlighted directory. It does not execute external commands to list entries.
+cdd is a single Go application package. The shell function changes the parent
+shell's directory. The binary owns the terminal, file actions and directory
+selection. Its only persistent browsing state is the last view and up to 50
+confirmed destinations.
 
 ## Application
 
-| File | Responsibility |
+| Code | Responsibility |
 | --- | --- |
-| `main.go` | Process entry point and exit status |
-| `cli.go` | Options, terminal selection, stdout/stderr contract |
-| `errors.go` | Operation context with an unwrap-compatible error chain |
-| `browser.go` | Directory listing, creation, filtering, navigation, and help state |
-| `entry.go` | File/directory/link classification and directories-first sorting |
-| `view.go` | Layout, safe text clipping, theme colors, and contextual help |
-| `tree.go` | Parent/current/child panes with one active middle list |
-| `outline.go` | View cycle, lazy expandable tree, branch state, and tree hit testing |
-| `preferences.go` | Last-view storage, validation, and startup restoration |
-| `preview.go` | Bounded text preview, scrolling, and platform preview selection |
-| `actions.go` | Direct external CLI invocation with cancellation and bounded diagnostics |
-| `clipboard.go` | Platform clipboard selection and copy completion feedback |
-| `file_clipboard.go`, `bracketed_paste.go` | macOS file URLs and terminal paste input |
-| `paste.go`, `entry_copy.go` | Destination review and exclusive file or directory copying |
-| `mutation.go`, `rename_*.go` | Frozen targets, exclusive renaming, and listing refresh |
-| `trash.go` | Typed name confirmation and system Trash commands |
-| `entry_buttons.go`, `mutation_view.go` | Entry action buttons and modal name input |
-| `config.go`, `config/default.json` | Embedded key defaults and validated user overrides |
-| `terminal.go` | Raw terminal mode, key decoding, rendering, resize and signal handling |
-| `keyboard.go` | Extended keyboard decoding and platform confirmation shortcuts |
-| `mouse.go` | Mouse report decoding, visible-row hit testing, and click handling |
-| `shell.go` | zsh/bash integration with literal path handling |
+| [cli.go](../cli.go), [shell.go](../shell.go) | Parse arguments, choose the UI terminal, return a path and an exit status |
+| [terminal.go](../terminal.go), [keyboard.go](../keyboard.go), [mouse.go](../mouse.go), [bracketed_paste.go](../bracketed_paste.go) | Decode input, dispatch events, redraw and restore terminal state |
+| [browser.go](../browser.go), [entry.go](../entry.go) | Open directories, classify entries, filter, create and select |
+| [tree.go](../tree.go), [outline.go](../outline.go) | Three-pane listing and expandable tree |
+| [view.go](../view.go), [breadcrumb.go](../breadcrumb.go), [entry_buttons.go](../entry_buttons.go) | Render styled text and map screen positions to actions |
+| [preferences.go](../preferences.go), [recent.go](../recent.go), [recent_view.go](../recent_view.go) | Store view and history, map wrapped history rows to entries |
+| [actions.go](../actions.go), [config.go](../config.go), [editor.go](../editor.go), [preview.go](../preview.go) | Validate and launch external commands, load editor bindings, preview a file |
+| [mutation.go](../mutation.go), [mutation_view.go](../mutation_view.go), [trash.go](../trash.go) | Capture targets, validate rename or Trash confirmation, refresh focus |
+| [clipboard.go](../clipboard.go), [file_clipboard.go](../file_clipboard.go), [paste.go](../paste.go), [entry_copy.go](../entry_copy.go) | Copy path text or a macOS file URL, confirm the destination and install the copy |
 
-The application's small argument parser preserves the previous `flag` syntax:
-single or double dashes, `--name=value`, standard boolean values, `--`, and
-stopping at the first positional argument. Tests compare it against `flag`;
-the application itself imports neither `flag` nor `fmt`. It writes messages
-with `io.WriteString` and formats counts and quoted paths with `strconv`.
-Operation errors implement `Unwrap`, preserving `errors.Is` and `errors.As`
-through contextual messages and terminal cleanup errors.
+## Directory state
 
-The Go terminal modules still import `fmt` transitively. Avoiding formatting
-calls in the application nevertheless lets the linker remove unused code;
-this does not claim to remove `fmt` from the full package graph. Executable
-size measurements are recorded in [verification](testing.md#executable-size-validation-2026-11-13).
+Entries retain their logical paths when cdd checks symlink targets for directory
+status. Panes caches the current directory, its parent and the highlighted
+directory's immediate children. Only the middle list owns the cursor. Synthetic
+`.` and `..` rows bypass filtering and never populate the child preview.
 
-The terminal loop uses `poll` with a bounded wait to process keyboard input,
-terminal resize events, and cancellation. Input decoding accepts fragmented UTF-8
-and common CSI/SS3 key sequences. A short timeout distinguishes a standalone Esc
-from the start of an escape sequence. Unknown sequences are discarded.
+The tree caches each loaded branch's immediate entries and expansion flag by
+logical path. Entering tree view loads the ancestors needed to reveal the
+browsing location and launch directory. Expanding or refreshing reads
+directories. Rendering and filtering use the cache. A symlink to an ancestor
+loads one level per explicit expansion.
 
-The alternate screen pushes the kitty keyboard protocol's disambiguation flag
-and pops it during cleanup. The decoder accepts CSI-u control keys, including
-Cmd+Enter/Backspace on macOS and Ctrl+Enter/Backspace on Linux, while retaining
-legacy UTF-8/CSI/SS3 input. It ignores release events and confirmation repeats. Lock modifiers do not
-affect shortcuts. In panes views, plain Enter confirms the current directory
-on the `.` row and opens other directories for browsing. In tree view, Enter
-confirms any highlighted directory, including while filtering. The confirmation shortcut
-selects the highlighted directory. Legacy ambiguous Enter input follows the same
-rules as plain Enter. While naming a directory, Enter creates it; in panes
-filters, Enter only finishes input.
-Modified Backspace opens Trash confirmation only outside other text input;
-kitty repeat and release reports never trigger it. Plain Backspace retains
-navigation and editing behavior. Confirmation modals capture input before
-navigation or clicks.
-On macOS, the legacy byte `0x15` also opens Trash confirmation because
-[Ghostty's default Cmd+Backspace binding](https://github.com/ghostty-org/ghostty/blob/main/src/config/Config.zig)
-emits Ctrl+U even in kitty mode; agterm inherits that binding. This fallback is
-limited to macOS, cannot distinguish legacy Ctrl+U, and never bypasses typed
-confirmation. The unambiguous kitty Ctrl+U report remains ignored.
+The flattened tree records each row's parent index, indentation and unclipped
+width. Filtering keeps ancestors of matches. Paging and mouse hit testing use
+the same visible rows. The widest row and `From:` header determine whether
+the recent-places sidebar fits. The full-width history maps wrapped display
+rows back to path indices and keeps its own cursor and scroll position.
 
-Mouse input uses [xterm button tracking and SGR coordinates](https://invisible-island.net/xterm/ctlseqs/ctlseqs.html#h2-Mouse-Tracking),
-with legacy mouse packets consumed as a whole for terminals without SGR support.
-Hit testing shares the renderer's pane widths, row counts, and scroll position.
-The tree centers keyboard and wheel selections within the available entry rows.
-Expanding a directory makes its row the top of the viewport, even on a short
-last page. Scrolling within that branch starts from the directory row.
-Clicking a tree entry highlights it immediately. The terminal input loop
-holds the row under the pointer until the double-click interval expires,
-then redraws if centering changes the visible rows. Double-clicks
-require the same path and row within 400 ms and allow two cells of horizontal
-pointer drift. Navigation, keyboard input, and terminal resizing reset the
-click state. Double-clicks on `.` finish filter editing
-and invoke the confirmation handler; other directories use the keyboard navigation
-handler. In expandable tree view, directory double-clicks toggle branches in
-place; disclosure arrows provide the same action with a single click.
+`last-view` stores `tree` or `panes` under `os.UserConfigDir`. Each successful
+switch atomically replaces it using a private temporary file. An unreadable or
+unknown preference defaults to tree. A tree initialization error leaves panes
+available. `recent-dirs` stores NUL-delimited paths. Concurrent sessions take a
+file lock, merge the latest selection and atomically replace the history file.
+Filters and expansion state stay in memory.
 
-The footer displays entry actions and keyboard shortcuts. Box-drawing glyphs
-and UI arrows use one cell. Other non-ASCII text retains conservative two-cell
-budgeting.
+## Terminal and shell
 
-In panes views, the emphasized `← Back to parent` action precedes the current-directory row `.` and filesystem
-entries. The current row is highlighted initially; Home focuses the first row.
-Both navigation rows bypass name and hidden-entry filtering and do not contribute
-to entry counts or child previews. The root omits `..`; elsewhere it uses the logical parent path
-and restores focus to the directory being left when opened.
-Left, h, and Backspace first focus the parent row, then open it on a second press.
-They leave the filesystem root unchanged when no parent row exists.
+The argument parser accepts the previous `flag` syntax. Compatibility tests use
+`flag` as an oracle. Contextual errors implement `Unwrap`. On selection the
+binary writes the original path bytes to stdout. The shell function appends a
+sentinel inside command substitution to preserve trailing newlines, then passes
+the path to `builtin cd --`. [Shell contract](usage.md#shell-integration-contract)
 
-The renderer controls the alternate screen and cursor visibility. Cleanup restores
-terminal settings and disables mouse reporting on normal exit, cancellation,
-and handled termination signals.
-An uncatchable process kill cannot run cleanup. Dynamic text is stripped of
-non-printable characters before display; selected paths retain their original
-bytes when passed back to the shell.
+A bounded `poll` wait lets the raw terminal loop service input, resize signals,
+action completion and cancellation. The decoder handles fragmented UTF-8,
+CSI/SS3 keys and mouse reports. A timeout distinguishes standalone Esc from an
+escape sequence. Modified Enter and Backspace use kitty key reports. On macOS,
+the legacy `0x15` byte also opens Trash confirmation. Bracketed pastes never
+replay pasted text as browsing commands. [Kitty keyboard protocol](https://sw.kovidgoyal.net/kitty/keyboard-protocol/)
 
-Text is clipped by terminal-cell budget before trusted ANSI styles are applied,
-so clipping cannot leave an incomplete style sequence. Each styled span resets
-its attributes; terminal cleanup also resets them before returning to the shell.
-The final terminal column is reserved to avoid automatic wrapping. The footer
-stays at the bottom in ordinary windows, and small windows prioritize keeping
-the selected row visible.
+Mouse hit testing uses rendered pane widths, rows and scroll offsets. A tree
+click holds the row under the pointer for 400 ms. A second click must hit the
+same path and row, with at most two cells of horizontal drift. Normal exit,
+cancellation and handled termination signals restore the terminal, pop the
+keyboard mode and disable mouse reporting. [Terminal mouse reports](https://invisible-island.net/xterm/ctlseqs/ctlseqs.html#h2-Mouse-Tracking)
 
-Panes view is second and also an emergency fallback if tree initialization fails.
-Only the middle list owns the cursor; parent and child
-panes are read-only context. Navigation and refresh update their cached entries,
-and cursor movement refreshes child context only when its path changes. Files
-can be opened explicitly in their default application but never returned as a
-selected directory destination.
-Symlink targets are checked for directory status without resolving their logical
-paths. Colors distinguish entry types; suffixes mark symlinks. Folder labels
-have no trailing slash.
+The renderer sanitizes dynamic text and clips to terminal cells before adding
+trusted ANSI styles. It reserves the last column to avoid wrapping. Box drawing
+and UI arrows take one cell. Most other non-ASCII runes budget two cells, which
+can leave spare space. Styles follow the UI terminal even when stdout is piped.
+[Appearance and color controls](usage.md#tree-panes-and-recent-places)
 
-The `v` key switches between expandable tree and panes,
-preserving folder focus. Leaving the tree with a nested selection opens its
-containing directory in the flat view, keeping the same selected logical path.
+## File actions
 
-After terminal availability and startup validation, the CLI loads `cdd/last-view`
-from `os.UserConfigDir`. The file contains a stable name (`panes` or `tree`),
-not an enum ordinal. Missing, unreadable, removed `list`, or unknown values use tree;
-an unavailable saved tree keeps panes and reports its initialization
-error. Each successful view change atomically replaces the preference through a
-private temporary file in the same directory. Failed changes do not save, while
-save failures leave navigation usable and report through the terminal. Cancellation
-does not revert the last view. Pure browser construction performs no preference
-I/O, keeping tests and noninteractive commands independent of personal settings.
+Browsing reads directory entries and metadata. Only an explicit preview or
+confirmed copy reads file contents. On Linux, preview opens nonblocking,
+checks the opened file is regular and displays up to 256 KiB of text. On macOS
+it launches `qlmanage -p`. The action runner passes paths as literal arguments,
+discards child stdout, bounds stderr and joins the child during cleanup. Editor
+launch tries the first installed CLI for the selected entry's type and appends
+`--` and the absolute path. [Editor configuration](configuration.md)
 
-Space previews a regular file explicitly. On Linux, a nonblocking open and a
-post-open type check reject special files; at most 256 KiB is decoded as text.
-Binary files show metadata. Rendering sanitizes file contents before styling.
-On macOS, `qlmanage -p` receives the absolute path as one literal argument.
-The terminal owns one cancellable child operation and joins it during cleanup.
-Child stdout is discarded, stderr is bounded, and failures appear in the UI.
-No process receives the terminal input stream or the selected-path output stream.
-Enter on a regular file requests `open` on macOS or `xdg-open` on Linux, with
-one absolute argument and no shell interpolation. The terminal keeps browsing
-state; a new action cancels and joins the previous launcher first. File opening
-does not pass through directory confirmation. Linux opener behavior follows
-the [xdg-open specification](https://portland.freedesktop.org/doc/xdg-open.html).
+Creation takes a single child name. Directories use `os.Mkdir` and empty files
+use `O_CREATE|O_EXCL`. Rename and Trash resolve the parent, `Lstat` the entry
+and recheck its identity before acting. This preserves the final symlink and
+protects the browsing and launch directories and their ancestors. Rename uses
+`RENAME_EXCL` on macOS and `RENAME_NOREPLACE` on Linux.
 
-The CLI also reads optional `config.json` beside the view preference, after
-startup validation. It merges typed overrides onto embedded JSON defaults and
-rejects unknown keys, invalid letters, and collisions with built-in shortcuts.
-Browser key handling and help use the resulting editor binding, retaining the
-old `keys.open_in_zed` alias. Separate `editor_dir_command` and
-`editor_file_command` strings provide quoted arguments and `||` alternatives:
-defaults prefer `zed`, then `zeditor`, then `code`. The selected entry's type
-chooses the command, including symlinks and preview dispatch. Each can be
-disabled independently. Legacy `editor_command` initializes both, with explicit
-dir/file settings taking precedence. Zed dir defaults use `--classic` to match
-open projects; file defaults retain `--new`. The launcher resolves the first
-installed CLI through PATH and validates an existing
-folder or regular file. It appends `--` and the selected absolute path as literal
-arguments; no shell, variable expansion, or path interpolation is involved.
-Absence is a no-op; an installed editor's launch failure is reported without
-trying another editor. No parent folder is added for a file. The action carries
-its configured command into the terminal-owned cancellable runner.
+Trash freezes the target while the initially empty confirmation field is open.
+The worker checks the captured identity and typed prefix or full basename
+again before calling Foundation on macOS or `gio trash --` on Linux. Failure
+clears the confirmation for retry. Both backends use recoverable Trash only.
+[Foundation Trash API](https://developer.apple.com/documentation/foundation/filemanager/trashitem(at:resultingitemurl:)) · [GLib Trash API](https://gnome.pages.gitlab.gnome.org/gtk/gio/method.File.trash.html)
 
-The expandable tree follows the arrow-key model from the
-[WAI-ARIA tree pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/): Right
-expands or moves to a first child, and Left collapses or focuses a parent.
-Indentation, visible disclosure state, and guide lines follow established
-filesystem tree conventions also exposed by
-[Textual's DirectoryTree](https://textual.textualize.io/widgets/directory_tree/).
-Enter confirms the highlighted directory at any depth.
+Copy Path sends the logical path as literal stdin with no newline. On Linux
+the clipboard owner can inherit stderr after the helper exits. Only Linux
+path-copy actions accept `exec.ErrWaitDelay` after a successful exit.
+[Wayland helper](https://github.com/bugaevc/wl-clipboard/blob/master/src/wl-copy.c) · [X11 helper](https://github.com/astrand/xclip/blob/master/xclip.c)
 
-The tree root is home when it contains the browsing location, otherwise `/`.
-Entering the mode reads and expands the ancestor chain, preserving logical paths
-and focus, including hidden ancestors. There are no synthetic navigation rows.
-The immutable launch directory is captured separately from the browsing path,
-marked with a dim foreground and a text suffix, and shown in the From header.
-An explicit CLI path changes browsing without changing the shell's launch marker.
-
-Each loaded branch caches immediate entries and an expanded flag, keyed by its
-logical path. A flattened visible list shares the existing cursor, paging,
-confirmation, and mouse row mapping. Each row records its parent, guide and
-unclipped width in terminal cells. Rebuilding the filtered tree also records
-its widest row, so scrolling and resizing reuse the same measurements.
-Rendering and filtering never read directories; initial ancestor
-revelation, expansion, and explicit refresh load directories. Filtering retains ancestors within expanded
-branches. Symlink cycles cannot cause automatic recursion because unseen logical
-paths have no loaded children. Refresh drops stale caches and falls back to a
-visible ancestor when focus disappears. Tree creation uses the highlighted
-directory or a file's parent and expands the destination to reveal the new child.
-Long indentation is clipped from the left so deep labels retain usable space.
-
-In tree view Tab opens recent places at full width. Each wrapped row maps to a
-history entry for rendering, mouse selection and paging. The preview beside
-the tree uses one row per entry. Both lists keep their own cursor and scroll
-position. In panes view the middle list has focus.
-Page navigation moves by the visible row count. Pane dividers use absolute terminal columns
-independently of Unicode glyph widths. Dynamic text is sanitized and clipped.
-
-Color detection uses the actual UI terminal, not stdout: stdout is commonly
-captured by shell integration. Standard ANSI cyan and red inherit the terminal
-theme. The design follows [CLI Guidelines](https://clig.dev/#output) for stream
-separation and color control, and the [NO_COLOR convention](https://no-color.org/)
-for suppressing added color while retaining non-color emphasis. Selection also
-has a text marker, and errors have an explicit label.
-
-Non-ASCII runes conservatively reserve two terminal cells when truncating lines.
-This avoids a separate Unicode-width dependency, at the cost of unused horizontal
-space for some names. The interface requires an ANSI-compatible terminal.
+macOS file paste accepts one local `public.file-url` item. It snapshots the
+source and destination directory identities. After confirmation, `/bin/cp -pPR`
+copies into a private staging directory on the destination volume. An exclusive
+rename installs the completed copy at the displayed path.
+[NSPasteboard](https://developer.apple.com/documentation/appkit/nspasteboard)
 
 ## Dependencies
 
-The application module has only two external dependencies:
-
-- `golang.org/x/term`: raw mode, terminal size, and terminal restoration.
-- `golang.org/x/sys`: operating-system interfaces, including `poll`; also used by
-  `x/term`.
-
-Both are maintained within the Go project. Exact versions and checksums are in
-the root `go.mod` and `go.sum`. New runtime dependencies require a clear need and
-review of maintainers, licensing, and the entire transitive graph.
-
-## Development tools
-
-[tools/](../tools/README.md) is a separate Go module. It pins `govulncheck` and
-its transitive dependencies with a `tool` directive and its own lock files.
-The application does not import this module or the scanner.
-
-The standard-library-only `tools/notices` command asks `go list -deps` for the
-application's packages on each supported build target, then collects their
-modules' license, NOTICE, and patent files. It includes the effective Go
-toolchain's standard library license. Test-only and development-tool dependencies
-are excluded. A module replacement requires explicit licensing review before
-packaging, and missing or empty primary licenses fail the build.
-
-The generated notices contain module paths and versions, not local module-cache
-paths. They are build output, not a second maintained license tree.
-
-The standard-library-only `tools/release` command creates portable archives for
-Linux amd64/arm64 and macOS amd64/arm64. It bundles licenses, executable permissions,
-standalone instructions, and version-specific notes from CHANGELOG.md, and writes
-a SHA-256 manifest. Runtime directory-selection code does not import build tools.
-
-## Publication boundary
-
-GitHub Actions validates source and builds. A stable version-tag push can publish
-four release archives after reusable CI passes, using matching curated notes.
-The workflow uploads into a draft and publishes only after upload succeeds.
-Repository visibility, private security
-reporting, and branch-protection settings are configured separately on GitHub.
-Local builds and validation do not imply that hosted CI or publication ran.
+The application uses `golang.org/x/term` for terminal size and raw mode and
+`golang.org/x/sys` for platform calls including `poll` and exclusive rename.
+[Development tools](../tools/README.md) have a separate module. The notice
+generator inventories runtime licenses and the release packager builds four
+archives. GitHub Actions publishes eligible pushes to `main` after CI passes.
+[Release procedure](releases.md)

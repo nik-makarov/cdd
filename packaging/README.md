@@ -1,23 +1,20 @@
 # cdd
 
-Choose a directory interactively and change into it in your current shell.
-
-From the extracted archive, run without installation:
+From the extracted archive, load the shell function and start the picker.
 
 ```sh
 eval "$(./cdd --init zsh)"
 cdd
 ```
 
-For bash, replace `zsh` with `bash`. Use Up/Down to move, Right to open a directory,
-Left to go to its parent, Enter to choose, and Esc to cancel. `/` filters names.
-The first row, `.`, chooses the directory currently being viewed.
+For bash use `--init bash`. In the default tree, use Up/Down to highlight
+a directory, Right/Left to expand or collapse it, and Enter to choose it.
+In panes view, Enter browses a directory and Enter on `.` chooses it.
+Press `v` to switch views, `/` to filter, `?` for controls or Esc to cancel.
 
-The shell function is required for `cd`; running the binary alone prints a path.
-The function remembers the binary's absolute location. If you move the binary,
-run its `--init` command again from the new location. For future shells, add
-`eval "$(/absolute/path/to/cdd --init zsh)"` to your shell configuration.
+For future shells, move the binary to a permanent location and add its
+initialization line with that path to `~/.zshrc` or `~/.bashrc`. Rerun the line
+if you move the binary.
 
-Keep LICENSE and THIRD_PARTY_LICENSES.txt when redistributing the executable.
-RELEASE_NOTES.md describes this version. Sources and full documentation:
-https://github.com/nik-makarov/cdd
+Keep `LICENSE` and `THIRD_PARTY_LICENSES.txt` with the executable.
+See `RELEASE_NOTES.md` for this version. [Full documentation](https://github.com/nik-makarov/cdd)

@@ -996,3 +996,14 @@ entries, keep private data out, and distinguish local work from publication.
   on the rendered screen before clicking them. Tests passed for both views,
   wrapped rows and clipped buttons. `make check build` passed on macOS,
   and the application cross-compiled for Linux amd64.
+- `2026-12-01T14:38:21Z` — Shortened the installation, usage and maintainer guides.
+  Corrected the archive's directory-selection instructions and the architecture
+  guide's release trigger. Consolidated historical test reports while retaining
+  the size measurements, audit failures and platform limits.
+  Updated `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`,
+  `THIRD_PARTY_NOTICES.md`, `packaging/README.md`, `tools/README.md` and the
+  architecture, configuration, maintenance, releases, testing and usage guides
+  under `docs/`. Checked local links and anchors, shell syntax and JSON examples.
+  All four preview archives passed checksum and README checks. Bash and zsh
+  loaded the shell function from the extracted host archive and a temporary
+  source installation. Shell integration and release-tool tests passed.

@@ -1,133 +1,72 @@
 # Changelog
 
-User-facing release notes. Changes below are not released until a matching
-version is published on GitHub. Development history is recorded separately in
-[the development journal](docs/development-journal.md).
-
 ## Unreleased
 
 ### Added
 
-- Revisit the last 50 distinct directory selections from Recent places in
-  tree view. Tab switches panels. Enter or a double-click highlights the
-  directory in the tree so you can browse, run an action, or confirm with Enter.
-  Recent places uses the full terminal width when focused and wraps long paths.
-  A preview sits to the right when the expanded tree fits. Addresses keep
-  their home or filesystem root prefix.
-- Copy and paste a file or folder between cdd and Finder on macOS with Cmd+C
-  and Cmd+V or the Copy and Paste buttons. Confirm the full destination path
-  before writing. A name conflict offers a numbered copy when needed.
-- Copy the highlighted file, folder, or symlink's absolute path using `y` or
-  Copy Path in either view. Show confirmation after copying; Linux requires
-  `wl-copy` for Wayland or `xclip` for X11.
-- Open the highlighted dir in Finder on macOS using `f` or the Finder button,
-  including current/parent dirs and dir links, while retaining the cdd selection.
-- Move a file, folder, or symlink to the system Trash using Cmd+Backspace on
-  macOS, Ctrl+Backspace on Linux, or the Delete button. Confirm with the first
-  four characters of the name, or the whole name if shorter. Linux uses `gio`
-  from GLib.
-- Rename the highlighted file, folder, or symlink with `r` or the Rename button,
-  preserving contents and refusing to overwrite existing entries.
-- Create an empty named file with Shift+N inside the highlighted folder or beside
-  the highlighted file. Focus the new file without opening it or overwriting
-  existing entries.
-- Open a folder as a project or a single file through an installed editor CLI:
-  prefer Zed, then VS Code. Configure separate `editor_dir_command` and
-  `editor_file_command` strings and the binding in `keys.open_in_editor` (default:
-  `z`). Existing `editor_command` and `keys.open_in_zed` settings still work.
-  Ignore the key if no editor is available.
-- Open highlighted files in the default application with Enter, preserving
-  browsing state and keeping files out of shell directory selection.
-- Preview files with Space: native Quick Look on macOS and a bounded, scrollable
-  text preview on Linux. Close the built-in preview with Esc or Space.
-- Click visible folder components in header paths to navigate without changing
-  the shell directory. Tree breadcrumbs follow the highlighted directory.
-- Show the tree from `/` using the header's `[/ Root]` button or `\`, retaining
-  the highlighted path and allowing navigation above home.
-- Remember the last successfully chosen view, including after cancellation.
-  Restore it on startup; missing or unknown preferences fall back to tree.
-- Add an expandable tree as the default view: cycle tree and panes with
-  `v`. Browse nested branches with arrows or the mouse, load folders on demand,
-  filter expanded branches with ancestor context, and create a directory inside
-  the highlighted folder. Anchor the tree at home or `/`, reveal the browsing
-  location, and distinguish the launch directory with dim text and a `(starting dir)`
-  label. Enter confirms any highlighted directory, including filtered matches.
-  Preserve the selected path when changing views.
-- Browse directories with the mouse: click to highlight, double-click to open,
-  and use the wheel to move through the views. The `← Back to parent` row above the current
-  directory opens the parent. Double-clicks tolerate slight horizontal pointer drift.
-- Create a directory in the current location with `n`, edit its name, and focus
-  it after creation; cancel name input with Esc or correct creation errors.
-- Show each column's directory path in panes view, with clipped
-  paths that follow navigation and the highlighted directory preview.
-- Install through the source-built `nik-makarov/tap` Homebrew tap, with automatic
-  versioned releases and formula updates after successful pushes to main.
-- Browse directories with Enter, arrow keys, or `hjkl`, then confirm the destination
-  with Cmd+Enter on macOS or Ctrl+Enter on Linux in a compatible terminal.
-- Filter directory names, show hidden directories, and follow directory symlinks.
-- Change the current shell's directory through zsh or bash integration.
-- Report the original and destination paths after a successful shell directory
-  change, with safely escaped paths on stderr.
-- Cancel selection without changing the current working directory.
-- Use a theme-aware directory picker with a full-row selection bar, highlighted
-  current path, compact controls, and expandable keyboard help via `?`.
-- Disable added UI colors with `NO_COLOR` while retaining a visible selection.
-- Install from portable archives for Linux x64/arm64 and macOS Intel/Apple Silicon.
+- Browse a lazy directory tree rooted at home or `/`. Use arrows or the mouse
+  to expand branches, `/` to filter expanded names with their ancestors, and
+  `.` to show hidden entries. `From:` marks the shell's launch directory.
+  The `[/ Root]` button or `\` reveals the filesystem root.
+- Switch between tree and panes with `v` while retaining focus. Panes shows
+  paths above the parent, current and child listings. Click a visible path
+  component in either view to browse there.
+- Press Tab in the tree for the last 50 distinct destinations. Enter or a
+  double-click reveals one in the tree. Long paths wrap in the full-width
+  list. A sidebar preview appears when the tree fits.
+- Choose a directory in zsh or bash with Enter in tree view, or with Cmd+Enter
+  on macOS and Ctrl+Enter on Linux in compatible terminals. Follow directory
+  symlinks by their logical paths. A directory change prints escaped old and
+  new paths to stderr. Cancellation leaves the shell in place.
+- Create a directory with `n` or an empty file with Shift+N. Rename an entry
+  with `r` or **Rename**. Creation and renaming refuse to overwrite entries.
+- Move an entry to recoverable Trash with Cmd+Backspace on macOS,
+  Ctrl+Backspace on Linux, or **Delete**. Type the first four characters of its
+  name or the full name. Short names require the full name. Linux requires `gio`.
+- Copy an absolute path with `y` or **Copy Path**. Linux uses `wl-copy` on
+  Wayland or `xclip` on X11. On macOS, use `f` to open a directory in Finder
+  or Cmd+C/V to copy and paste a file or folder between cdd and Finder. Paste
+  asks for confirmation of the full destination and offers a free name on conflict.
+- Preview files with Space using Quick Look on macOS or a bounded text viewer
+  on Linux. Enter opens a file in its default application and keeps cdd open.
+- Open a directory or file with an installed editor CLI using `z`. The defaults
+  try Zed, then VS Code. Configure `editor_dir_command`, `editor_file_command`
+  and `keys.open_in_editor` independently. Legacy `editor_command` and
+  `keys.open_in_zed` still work.
+- Open controls with `?` and disable added colors with `NO_COLOR`. A full-row
+  marker identifies the selection in either mode.
+- Install from the `nik-makarov/tap` Homebrew tap or a binary archive for
+  Linux and macOS on amd64 or arm64. Eligible pushes to `main` publish a
+  versioned release and update the tap after checks pass.
 
 ### Changed
 
-- Keep the highlighted row centered when scrolling through a long tree. Near the
-  beginning or end, keep the first or last rows in view. Expanding a folder
-  places its name on the first tree row to show more of its contents.
-  A single click highlights the row immediately and centers it after the
-  400 ms double-click interval.
-- Remove the four-row Change Dir button to show more entries in tree and panes views.
-- Make the Delete button compact and use the same color as the other entry
-  actions. Keep its keyboard shortcut available in controls help.
-- Reuse an already-open project by default when opening a folder in the editor;
-  open a new project window otherwise. Keep opening individual files in new
-  windows. Configure or disable folder and file editor actions independently.
-- Use tree as the default view, followed by panes. Remove the compact list mode;
-  saved `list` preferences now fall back to tree.
-  Continue restoring a valid saved mode.
-- Display folder names without a trailing slash in all views and side panes.
-- Shorten interface wording to dir/dirs and label the current row `(current dir)`.
-- In panes views, confirm the current directory and exit with Enter or a
-  double-click on the `.` row. Enter and double-clicks on other directories continue browsing.
-- Focus the emphasized `Back to parent` row first with Left, `h`, or Backspace;
-  open the parent when that row is already highlighted.
-- Make the current directory's address more prominent with a bold final name,
-  subdued pane labels, and dim side entries that retain their type colors.
-- Skip automatic releases and tap updates for pushes that only change Markdown
-  files or docs/; include those changes in the next release.
-- Rename the command, shell function, executables, archives, and Go modules to
-  `cdd`, using `github.com/nik-makarov/cdd` as the repository path.
-- Use dim theme-aware text for files so directory entries remain more prominent.
-- Start in a three-pane view with an active middle list, parent/child
-  context, colored files, and distinctly marked directory symlinks. Press `v`
-  to switch between panes and the expandable tree.
-- Reduce executable size with a small compatible argument parser and simpler
-  message formatting, preserving error causes and shell integration.
+- Tree replaces compact list as the default view. Successful view switches
+  persist even after cancellation. An old `list` preference opens tree.
+- Scrolling centers the tree selection where space allows. Expanding a folder
+  places it at the top. A clicked row stays under the pointer for the 400 ms
+  double-click interval.
+- In panes, Enter or a double-click on `.` confirms the current directory.
+  On other directories it browses. Left, `h` or Backspace focuses **Back to
+  parent** before opening it on a second press.
+- Folder names omit trailing slashes. The current row reads `(current dir)`.
+  A bold basename marks the active path. Files and side panes use dim text
+  while symlinks retain their markers and colors.
+- Removed the four-row **Change Dir** button and made **Delete** compact.
+- Opening a directory in the editor reuses an open project when possible.
+  Individual files open in new windows.
+- The command, shell function, archives and Go modules now use `cdd` and the
+  repository path `github.com/nik-makarov/cdd`. A smaller argument parser
+  preserves flag syntax and shell behavior.
+- Pushes limited to Markdown or `docs/` ship with the next eligible release.
 
 ### Fixed
 
-- Recognize Finder's Cmd+Delete (Backspace) shortcut in Ghostty/agterm on macOS,
-  including their legacy Ctrl+U encoding. Keep typed confirmation and leave
-  Linux Ctrl+U unchanged.
-- Keep previously loaded zsh/bash functions working after a binary update, even
-  when they do not set the newer shell-integration marker.
-- Detect missing shell integration before opening the picker and explain how to
-  load the zsh or bash initialization script and reopen the terminal, with
-  highlighted setup instructions in interactive terminals.
-- Pass strict Homebrew package validation by inferring the version from the
-  source archive URL.
-- Relay informational output through shell integration for every supported flag
-  spelling, including `--version=true`, instead of attempting to `cd` into it.
-- Clear Children when the current-directory (`.`) row is highlighted, including
-  after entering a folder, instead of duplicating the Current listing.
-
-### Notes
-
-- Shell integration is required to execute `cd` in the current shell.
-- The application stays focused on choosing directories, with two runtime
-  dependencies maintained within the Go project.
+- Accept Ghostty/agterm's legacy Cmd+Backspace encoding on macOS while still
+  requiring typed Trash confirmation.
+- Support existing bash/zsh functions after a binary upgrade. Direct
+  interactive launches show setup instructions when integration is missing.
+- Pass through informational flags such as `--version=true` without attempting
+  to change directories.
+- Infer the Homebrew formula version from the source archive URL for strict audit.
+- Keep the Children pane blank on the `.` row, including after entering a folder.

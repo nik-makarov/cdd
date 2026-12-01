@@ -7,15 +7,15 @@ import (
 )
 
 func (m browser) entryActions(platform string) []keyHint {
-	var actions []keyHint
-	if len(m.visible) > 0 {
-		actions = append(actions, keyHint{"y", "[ Copy Path  y ]"})
-		if platform == "darwin" {
-			actions = append(actions, keyHint{"copy-entry", "[ Copy ]"}, keyHint{"paste-entry", "[ Paste ]"})
-		}
+	if len(m.visible) == 0 {
+		return nil
 	}
-	if platform == "darwin" && len(m.visible) > 0 && m.visible[m.cursor].isDir() {
-		actions = append(actions, keyHint{"f", "[ Finder  f ]"})
+	actions := []keyHint{{"y", "[ Copy Path  y ]"}}
+	if platform == "darwin" {
+		actions = append(actions, keyHint{"copy-entry", "[ Copy ]"}, keyHint{"paste-entry", "[ Paste ]"})
+		if m.visible[m.cursor].isDir() {
+			actions = append(actions, keyHint{"f", "[ Finder  f ]"})
+		}
 	}
 	if m.mutationAllowed() {
 		actions = append(actions, keyHint{"r", "[ Rename  r ]"}, keyHint{"trash", "[ Delete ]"})
@@ -53,47 +53,33 @@ func (m browser) entryButtons() []viewLine {
 		rows = append(rows, row)
 	}
 	for i, row := range rows {
-		used := 0
-		for _, part := range row {
-			used += textWidth(part.text)
-		}
-		rows[i] = append(viewLine{{strings.Repeat(" ", (width-used)/2), ""}}, row...)
+		rows[i] = append(viewLine{{strings.Repeat(" ", (width-row.cells())/2), ""}}, row...)
 	}
 	return rows
 }
 
 func (m browser) entryButtonAt(x, y int) string {
-	buttons := m.entryButtons()
 	_, footer := m.frame()
-	_, margin := m.viewWidth()
-	for i, line := range footer {
-		if y != m.footerTop(footer)+i || !slices.ContainsFunc(buttons, func(row viewLine) bool { return slices.Equal(line, row) }) {
-			continue
-		}
-		left := margin
-		for _, part := range line {
-			if x >= left && x < left+textWidth(part.text) {
-				switch part.text {
-				case "[ Copy ]":
-					return "copy-entry"
-				case "[ Paste ]":
-					return "paste-entry"
-				}
-				if strings.HasPrefix(part.text, "[ Copy Path") {
-					return "y"
-				}
-				if strings.HasPrefix(part.text, "[ Finder") {
-					return "f"
-				}
-				if strings.HasPrefix(part.text, "[ Rename") {
-					return "r"
-				}
-				if strings.HasPrefix(part.text, "[ Delete") {
-					return "trash"
+	row := y - m.footerTop(footer)
+	if row < 0 || row >= len(footer) {
+		return ""
+	}
+	line := footer[row]
+	if !slices.ContainsFunc(m.entryButtons(), func(buttons viewLine) bool { return slices.Equal(line, buttons) }) {
+		return ""
+	}
+	_, left := m.viewWidth()
+	for _, part := range line {
+		right := left + textWidth(part.text)
+		if x >= left && x < right {
+			for _, action := range m.entryActions(runtime.GOOS) {
+				if action.action == part.text {
+					return action.key
 				}
 			}
-			left += textWidth(part.text)
+			return ""
 		}
+		left = right
 	}
 	return ""
 }

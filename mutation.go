@@ -14,18 +14,13 @@ type entryMutation struct {
 	busy                        bool
 }
 
-func withinPath(parent, path string) bool {
-	rel, err := filepath.Rel(parent, path)
-	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
-}
-
 func (m browser) mutationAllowed() bool {
 	if len(m.visible) == 0 {
 		return false
 	}
 	item := m.visible[m.cursor]
 	return !item.isDotDir() && filepath.IsAbs(item.path) &&
-		!withinPath(item.path, m.path) && !withinPath(item.path, m.origin)
+		!pathWithin(m.path, item.path) && !pathWithin(m.origin, item.path)
 }
 
 func (m browser) mutationTarget() (*entryMutation, error) {
@@ -48,7 +43,7 @@ func (m browser) mutationTarget() (*entryMutation, error) {
 			if err != nil {
 				return nil, err
 			}
-			if withinPath(resolved, actual) {
+			if pathWithin(actual, resolved) {
 				return nil, errors.New("Cannot change a dir containing the current or starting location")
 			}
 		}
@@ -117,7 +112,7 @@ func (m *browser) handleMutationInput(key keyEvent) {
 func (m *browser) renameEntry() {
 	edit := m.mutation
 	name := edit.input
-	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\x00") {
+	if !validEntryName(name) {
 		m.message = "Enter a single name, not a path, . or .."
 		return
 	}
@@ -145,7 +140,7 @@ func (m *browser) refreshMutation(oldPath, focus string) {
 	m.query, m.message, m.filtering = "", "", false
 	if m.mode == outlineView {
 		for path := range m.branches {
-			if withinPath(oldPath, path) {
+			if pathWithin(path, oldPath) {
 				delete(m.branches, path)
 			}
 		}

@@ -104,20 +104,14 @@ func TestFileClipboardShortcuts(t *testing.T) {
 	if runtime.GOOS != "darwin" {
 		return
 	}
-	for _, shortcut := range []string{"99;9u", "118;9u"} {
-		key := decodeCSIKey(shortcut, "darwin")
+	for _, tt := range []struct{ shortcut, button string }{
+		{"99;9u", "[ Copy ]"},
+		{"118;9u", "[ Paste ]"},
+	} {
+		key := decodeCSIKey(tt.shortcut, "darwin")
 		clicked := m
 		clicked.width, clicked.height = 42, 24
-		found := false
-		for y := 0; y < clicked.height && !found; y++ {
-			for x := 0; x < clicked.width; x++ {
-				if clicked.entryButtonAt(x, y) == key.name {
-					clicked.handle(keyEvent{name: "mouse-left", x: x, y: y})
-					found = true
-					break
-				}
-			}
-		}
+		found := clickEntryButton(t, &clicked, tt.button)
 		keyed := m
 		keyed.handle(key)
 		if !found || keyed.action.kind == "" || keyed.action != clicked.action {

@@ -36,6 +36,20 @@ func plainFrame(view string) string {
 	return strings.Join(lines, "\n")
 }
 
+func clickEntryButton(t *testing.T, m *browser, label string) bool {
+	t.Helper()
+	for y, line := range strings.Split(plainFrame(m.view()), "\n") {
+		if before, _, found := strings.Cut(line, label); found {
+			x := textWidth(before) + textWidth(label)/2
+			if m.handle(keyEvent{name: "mouse-left", x: x, y: y}) {
+				t.Fatalf("clicking %q exited cdd", label)
+			}
+			return true
+		}
+	}
+	return false
+}
+
 func TestStyledLineClipsBeforeStyling(t *testing.T) {
 	line := viewLine{{"a", "\x1b[2m"}, {"\u754c", "\x1b[36m"}, {"/", "\x1b[1m"}}
 	for _, tt := range []struct {

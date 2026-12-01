@@ -977,3 +977,22 @@ entries, keep private data out, and distinguish local work from publication.
   rule in its help. Updated `trash.go`, `actions.go`, `mutation_view.go`,
   `trash_test.go`, `cli.go`, `AGENTS.md`, `README.md`, `CHANGELOG.md`,
   `docs/usage.md`, `docs/architecture.md`, `docs/testing.md`, and this journal.
+- `2026-12-01T14:05:16Z` — Simplified opening a directory and switching between
+  tree and panes in `browser.go` and `outline.go`. Removed the obsolete
+  parent-row exception from tree double-click handling in `mouse.go`.
+  Navigation and preference tests passed. In a macOS terminal, switching
+  from tree to panes and back preserved the highlighted child. Enter wrote
+  its exact path, including spaces and shell metacharacters. Cancelling
+  after a view switch returned status 130 with empty stdout.
+- `2026-12-01T14:05:16Z` — Shared the literal child-name rule for creation and
+  rename, and the path-containment check for navigation, protected entries
+  and tree cache invalidation. Updated `entry.go`, `browser.go`, `outline.go`,
+  `mutation.go`, `mutation_test.go` and `trash_test.go`. A new test covers
+  refusing to rename an ancestor of a launch directory reached by symlink.
+- `2026-12-01T14:05:16Z` — Used the footer's action definitions for mouse dispatch
+  in `entry_buttons.go` and grouped left-click controls in `mouse.go`.
+  Updated `view_test.go`, `clipboard_test.go`, `finder_test.go`,
+  `mutation_test.go`, `paste_test.go` and `trash_test.go` to locate buttons
+  on the rendered screen before clicking them. Tests passed for both views,
+  wrapped rows and clipped buttons. `make check build` passed on macOS,
+  and the application cross-compiled for Linux amd64.

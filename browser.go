@@ -66,12 +66,11 @@ func (m *browser) open(path, focus string) error {
 	if err != nil {
 		return err
 	}
-	if m.mode == outlineView {
-		next := *m
-		next.path, next.entries = path, entries
-		next.query, next.message, next.filtering = "", "", false
-		next.newName, next.creating = "", false
-		next.creatingFile = false
+	next := *m
+	next.path, next.entries = path, entries
+	next.query, next.filtering = "", false
+	next.newName, next.creating, next.creatingFile = "", false, false
+	if next.mode == outlineView {
 		target := path
 		if focus != "" {
 			target = filepath.Join(path, focus)
@@ -79,21 +78,17 @@ func (m *browser) open(path, focus string) error {
 		if err := next.prepareOutline(target); err != nil {
 			return err
 		}
-		*m = next
-		return nil
-	}
-	m.path, m.entries = path, entries
-	m.query, m.message, m.filtering = "", "", false
-	m.newName, m.creating = "", false
-	m.creatingFile = false
-	m.refilter()
-	for i, dir := range m.visible {
-		if dir.name == focus {
-			m.cursor = i
-			break
+	} else {
+		next.refilter()
+		for i, item := range next.visible {
+			if item.name == focus {
+				next.cursor = i
+				break
+			}
 		}
+		next.refreshContext()
 	}
-	m.refreshContext()
+	*m = next
 	return nil
 }
 
@@ -352,7 +347,7 @@ func (m *browser) createEntry() {
 	if m.creatingFile {
 		kind, created = "file", "File"
 	}
-	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\x00") {
+	if !validEntryName(name) {
 		m.message = "Enter a single " + kind + " name, not a path, . or .."
 		return
 	}
@@ -449,7 +444,7 @@ func (m *browser) openSelected() {
 		m.message = "Use Enter to open a file; Right opens dirs"
 		return
 	}
-	if m.mode == outlineView && item.name != ".." {
+	if m.mode == outlineView {
 		m.outlineRight()
 		return
 	}

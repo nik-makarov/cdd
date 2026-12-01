@@ -171,18 +171,7 @@ func TestCopyButtonAndInput(t *testing.T) {
 				m = focus(t, m, name)
 				m.width = width
 				m.notice = "Copied: previous path"
-				found := false
-				for y := 0; y < m.height && !found; y++ {
-					for x := 0; x < m.width; x++ {
-						if m.entryButtonAt(x, y) == "y" {
-							if m.handle(keyEvent{name: "mouse-left", x: x, y: y}) {
-								t.Fatal("copy button exited cdd")
-							}
-							found = true
-							break
-						}
-					}
-				}
+				found := clickEntryButton(t, &m, "[ Copy Path  y ]")
 				if !found || m.action != (externalAction{kind: "copy", path: filepath.Join(root, name)}) || m.selected != "" {
 					t.Fatal("copy button must work for files and dirs in both layouts")
 				}

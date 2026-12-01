@@ -52,50 +52,27 @@ func (m *browser) focusPath(path string) {
 }
 
 func (m *browser) cycleView() {
-	previousMode := m.mode
-	defer func() {
-		if m.mode != previousMode && m.viewFile != "" {
-			if err := writeViewPreference(m.viewFile, m.mode); err != nil {
-				m.message = "Could not save view: " + err.Error()
-			}
-		}
-	}()
 	focus := m.visible[m.cursor]
-	next := outlineView
-	if m.mode == outlineView {
-		next = panesView
-	}
-	if next == outlineView {
-		if err := m.prepareOutline(focus.path); err != nil {
-			m.message = err.Error()
-		}
-		return
-	}
 	if m.mode == outlineView {
 		// Keep a nested destination in view when returning to a flat listing.
 		path, name := filepath.Dir(focus.path), focus.name
 		if focus.path == m.treeRoot || focus.path == m.path {
 			path, name = focus.path, ""
 		}
-		previous := m.mode
-		m.mode = next
+		m.mode = panesView
 		if err := m.open(path, name); err != nil {
-			m.mode, m.message = previous, err.Error()
+			m.mode, m.message = outlineView, err.Error()
+			return
 		}
+	} else if err := m.prepareOutline(focus.path); err != nil {
+		m.message = err.Error()
 		return
 	}
-	m.mode = next
-	m.refilter()
-	m.focusPath(focus.path)
-	m.refreshContext()
-}
-
-func pathWithin(path, parent string) bool {
-	if !filepath.IsAbs(parent) {
-		return false
+	if m.viewFile != "" {
+		if err := writeViewPreference(m.viewFile, m.mode); err != nil {
+			m.message = "Could not save view: " + err.Error()
+		}
 	}
-	rel, err := filepath.Rel(parent, path)
-	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 func treeRootFor(path, home string) string {

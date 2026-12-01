@@ -82,23 +82,26 @@ func TestRenameRejectsOverwriteAndStaleEntry(t *testing.T) {
 	}
 }
 
+func TestRenameProtectsAncestorOfSymlinkedOrigin(t *testing.T) {
+	root := fixture(t)
+	alias := filepath.Join(root, "alias")
+	if err := os.Symlink(filepath.Join(root, "Alpha", "nested"), alias); err != nil {
+		t.Fatal(err)
+	}
+	m := loadBrowser(t, alias)
+	if err := m.open(root, "Alpha"); err != nil {
+		t.Fatal(err)
+	}
+	m = press(m, "r", "r")
+	if m.mutation != nil || !strings.Contains(m.message, "containing the current or starting location") {
+		t.Fatalf("offered to rename the starting directory's ancestor: %q", m.message)
+	}
+}
+
 func TestRenameButtonCancellationAndProtection(t *testing.T) {
 	root := fixture(t)
 	m := focus(t, loadBrowser(t, root), "Alpha")
-	found := false
-	for y := 0; y < m.height; y++ {
-		for x := 0; x < m.width; x++ {
-			if m.entryButtonAt(x, y) == "r" {
-				m.handle(keyEvent{name: "mouse-left", x: x, y: y})
-				found = true
-				break
-			}
-		}
-		if found {
-			break
-		}
-	}
-	if !found || m.mutation == nil {
+	if !clickEntryButton(t, &m, "[ Rename  r ]") || m.mutation == nil {
 		t.Fatal("visible Rename button must start input")
 	}
 	m = press(m, "backspace", "")

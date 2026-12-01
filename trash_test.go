@@ -124,7 +124,7 @@ func TestTrashMovesEntriesAndRefreshesBothViews(t *testing.T) {
 				t.Fatal("trashed entry still appears at its original path")
 			}
 			for _, item := range m.visible {
-				if withinPath(filepath.Join(root, name), item.path) {
+				if pathWithin(item.path, filepath.Join(root, name)) {
 					t.Fatal("deleted subtree remained visible")
 				}
 			}
@@ -314,17 +314,7 @@ func TestTrashCommandArgumentsAndButton(t *testing.T) {
 	for _, size := range [][2]int{{80, 24}, {40, 20}, {20, 16}} {
 		m := focus(t, loadBrowser(t, root), "regular-file")
 		m.width, m.height = size[0], size[1]
-		found := false
-		for y := 0; y < m.height && !found; y++ {
-			for x := 0; x < m.width; x++ {
-				if m.entryButtonAt(x, y) == "trash" {
-					m.handle(keyEvent{name: "mouse-left", x: x, y: y})
-					found = true
-					break
-				}
-			}
-		}
-		if !found || m.mutation == nil || m.mutation.input != "" {
+		if !clickEntryButton(t, &m, "[ Delete ]") || m.mutation == nil || m.mutation.input != "" {
 			t.Fatal("visible Delete button must open blank confirmation")
 		}
 		for _, height := range []int{4, 8, 24} {

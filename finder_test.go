@@ -114,18 +114,7 @@ func TestFinderButtonAndShortcut(t *testing.T) {
 			m = focus(t, m, "Alpha")
 			m.width, m.height = width, 24
 			path := m.focusedPath()
-			found := false
-			for y := 0; y < m.height && !found; y++ {
-				for x := 0; x < m.width; x++ {
-					if m.entryButtonAt(x, y) == "f" {
-						if m.handle(keyEvent{name: "mouse-left", x: x, y: y}) {
-							t.Fatal("Finder click exited cdd")
-						}
-						found = true
-						break
-					}
-				}
-			}
+			found := clickEntryButton(t, &m, "[ Finder  f ]")
 			if found != (runtime.GOOS == "darwin") {
 				t.Fatal("Finder button visibility does not match the platform")
 			}

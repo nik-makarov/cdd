@@ -168,12 +168,10 @@ func (m *browser) handleMouse(key keyEvent) bool {
 		if action := m.entryButtonAt(key.x, key.y); action != "" {
 			return m.handle(keyEvent{name: action})
 		}
-	}
-	if key.name == "mouse-left" && m.rootButtonAt(key.x, key.y) {
-		m.showRootTree()
-		return false
-	}
-	if key.name == "mouse-left" {
+		if m.rootButtonAt(key.x, key.y) {
+			m.showRootTree()
+			return false
+		}
 		if path := m.breadcrumbAt(key.x, key.y); path != "" {
 			m.recent.focused = false
 			m.navigate(path, "")
@@ -226,7 +224,7 @@ func (m *browser) handleMouse(key keyEvent) bool {
 				m.filtering = false
 				return m.handle(keyEvent{name: "confirm"})
 			}
-			if m.mode == outlineView && m.visible[index].isDir() && m.visible[index].name != ".." {
+			if m.mode == outlineView && m.visible[index].isDir() {
 				m.toggleOutline()
 				return false
 			}

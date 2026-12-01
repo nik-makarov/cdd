@@ -28,6 +28,18 @@ func (e entry) isDir() bool { return e.kind == folder || e.kind == folderLink }
 
 func (e entry) isDotDir() bool { return e.name == "." || e.name == ".." }
 
+func validEntryName(name string) bool {
+	return name != "" && name != "." && name != ".." && !strings.ContainsAny(name, "/\x00")
+}
+
+func pathWithin(path, parent string) bool {
+	if !filepath.IsAbs(parent) {
+		return false
+	}
+	rel, err := filepath.Rel(parent, path)
+	return err == nil && filepath.IsLocal(rel)
+}
+
 func (e entry) label() string {
 	switch e.kind {
 	case folderLink, fileLink:

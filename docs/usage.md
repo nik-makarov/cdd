@@ -119,10 +119,11 @@ broken symlink. On error you can edit the name and retry. On success cdd focuses
 the entry and shows hidden names when needed. Cancelling the picker afterward
 leaves the change on disk. New files use mode `0644` subject to the process umask.
 
-Rename starts with the old name selected. Typing replaces it and Backspace
-clears it. Renaming a symlink changes the link itself. Rename and Trash protect
-navigation rows, the browsing and launch directories, and their ancestors. Both
-reject a target replaced while the prompt was open.
+Rename starts with the old name. Type to replace it, or press Backspace to
+remove its last character and continue editing. Renaming a symlink changes the
+link itself. Rename and Trash protect navigation rows, the browsing and launch
+directories, and their ancestors. Both reject a target replaced while the
+prompt was open.
 
 ## Move a file or dir to Trash
 

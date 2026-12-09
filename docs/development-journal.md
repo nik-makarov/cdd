@@ -1016,3 +1016,8 @@ entries, keep private data out, and distinguish local work from publication.
   In a macOS terminal, bash changed to a directory containing shell
   metacharacters and zsh cancellation returned 130 with empty stdout.
   An existing panes preference and NUL-delimited history survived a selection.
+- `2026-12-09T17:15:15Z` — Changed Rename in `internal/picker/mutation.go` to
+  remove one trailing Unicode code point on the first Backspace. Updated
+  `internal/picker/mutation_test.go`, `docs/usage.md` and `CHANGELOG.md`.
+  Picker tests verified editing a multibyte suffix, typing after Backspace,
+  replacing the full name by typing first, and cancelling with focus intact.

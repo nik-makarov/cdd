@@ -62,6 +62,7 @@
 
 ### Fixed
 
+- The first Backspace in Rename removes only the last character of the old name.
 - Accept Ghostty/agterm's legacy Cmd+Backspace encoding on macOS while still
   requiring typed Trash confirmation.
 - Support existing bash/zsh functions after a binary upgrade. Direct

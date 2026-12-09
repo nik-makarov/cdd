@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/nik-makarov/cdd/internal/platform"
 )
@@ -94,11 +95,8 @@ func (m *browser) handleMutationInput(key keyEvent) {
 			m.renameEntry()
 		}
 	case "backspace":
-		if edit.replace {
-			edit.input = ""
-		} else if runes := []rune(edit.input); len(runes) > 0 {
-			edit.input = string(runes[:len(runes)-1])
-		}
+		_, size := utf8.DecodeLastRuneInString(edit.input)
+		edit.input = edit.input[:len(edit.input)-size]
 		edit.replace, m.message = false, ""
 	default:
 		if key.text != "" {

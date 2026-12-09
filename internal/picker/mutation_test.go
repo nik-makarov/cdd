@@ -82,6 +82,26 @@ func TestRenameRejectsOverwriteAndStaleEntry(t *testing.T) {
 	}
 }
 
+func TestRenameEditsUnicodeSuffix(t *testing.T) {
+	root := fixture(t)
+	name := "report\u754c\U0001f600"
+	if err := os.Mkdir(filepath.Join(root, name), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	m := press(focus(t, loadBrowser(t, root), name), "r", "r")
+	for _, want := range []string{"report\u754c", "report"} {
+		m = press(m, "backspace", "")
+		if m.mutation.input != want {
+			t.Fatalf("edited name = %q, want %q", m.mutation.input, want)
+		}
+	}
+	m = press(m, "text", "s")
+	m = press(m, "enter", "")
+	if m.mutation != nil || m.focusedPath() != filepath.Join(root, "reports") {
+		t.Fatal("typing after backspace must extend the edited name", m.message)
+	}
+}
+
 func TestRenameProtectsAncestorOfSymlinkedOrigin(t *testing.T) {
 	root := fixture(t)
 	alias := filepath.Join(root, "alias")
@@ -105,8 +125,8 @@ func TestRenameButtonCancellationAndProtection(t *testing.T) {
 		t.Fatal("visible Rename button must start input")
 	}
 	m = press(m, "backspace", "")
-	if m.mutation.input != "" {
-		t.Fatal("backspace must clear the initially selected name")
+	if m.mutation.input != "Alph" {
+		t.Fatal("first backspace must remove only the last character")
 	}
 	m = press(m, "text", "\u754c\x1b[31m")
 	if strings.ContainsRune(plainFrame(m.view()), '\x1b') {

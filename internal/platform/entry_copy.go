@@ -14,14 +14,18 @@ import (
 	"unicode/utf8"
 )
 
-// CopyPlan fixes the paths shown for confirmation and rechecks their identities on Run.
-type CopyPlan struct {
+// CopyItem fixes the paths and identities used during paste review.
+type CopyItem struct {
 	source, destination string
 	sourceInfo, dirInfo os.FileInfo
+	existing            os.FileInfo
 }
 
-func (p CopyPlan) Source() string      { return p.source }
-func (p CopyPlan) Destination() string { return p.destination }
+func (p CopyItem) Source() string      { return p.source }
+func (p CopyItem) Destination() string { return p.destination }
+func (p CopyItem) CanMerge() bool {
+	return p.sourceInfo.IsDir() && p.existing != nil && p.existing.IsDir()
+}
 
 func CopySourceInfo(path string) (os.FileInfo, error) {
 	if path == "/" {
@@ -40,47 +44,57 @@ func CopySourceInfo(path string) (os.FileInfo, error) {
 	return info, nil
 }
 
-func PrepareCopy(source, dir string) (*CopyPlan, error) {
+func inspectCopy(source, dir string, dirInfo os.FileInfo) (CopyItem, error) {
 	info, err := CopySourceInfo(source)
 	if err != nil {
-		return nil, err
+		return CopyItem{}, err
 	}
-	dirInfo, err := os.Stat(dir)
-	if err != nil {
-		return nil, err
+	dest := filepath.Join(dir, filepath.Base(source))
+	existing, err := os.Lstat(dest)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return CopyItem{}, err
 	}
-	if !filepath.IsAbs(dir) || !dirInfo.IsDir() {
-		return nil, errors.New("Choose a destination folder")
-	}
-	name := filepath.Base(source)
-	p := &CopyPlan{source, filepath.Join(dir, name), info, dirInfo}
-	if _, err := p.validate(); err != nil {
-		return nil, err
-	}
+	return CopyItem{source, dest, info, dirInfo, existing}, nil
+}
+
+func (p *CopyItem) keepBoth(reserveSourceNames bool) error {
+	dir, name := filepath.Dir(p.destination), filepath.Base(p.source)
 	ext := filepath.Ext(name)
-	if info.IsDir() || ext == name {
+	if p.sourceInfo.IsDir() || ext == name {
 		ext = ""
 	}
 	stem := strings.TrimSuffix(name, ext) + " copy"
 	for n := 1; ; n++ {
-		_, err := os.Lstat(p.destination)
-		if errors.Is(err, os.ErrNotExist) {
-			return p, nil
-		}
-		if err != nil {
-			return nil, err
-		}
 		suffix := ""
 		if n > 1 {
 			suffix = " " + strconv.Itoa(n)
 		}
-		p.destination = filepath.Join(dir, stem+suffix+ext)
+		candidate := stem + suffix + ext
+		if reserveSourceNames {
+			// Leave the original name available for any incoming sibling.
+			_, err := os.Lstat(filepath.Join(filepath.Dir(p.source), candidate))
+			if err == nil {
+				continue
+			}
+			if !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
+		}
+		dest := filepath.Join(dir, candidate)
+		_, err := os.Lstat(dest)
+		if errors.Is(err, os.ErrNotExist) {
+			p.destination, p.existing = dest, nil
+			return nil
+		}
+		if err != nil {
+			return err
+		}
 	}
 }
 
 // Check ancestors by identity so symlinks and case-insensitive aliases cannot
 // direct a recursive copy into the folder being copied.
-func (p CopyPlan) validate() (string, error) {
+func (p CopyItem) validate() (string, error) {
 	info, err := os.Lstat(p.source)
 	if err != nil {
 		return "", err
@@ -89,28 +103,41 @@ func (p CopyPlan) validate() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	for path := dir; ; path = filepath.Dir(path) {
-		parent, err := os.Stat(path)
+	parent, err := os.Stat(dir)
+	if err != nil {
+		return "", err
+	}
+	if !os.SameFile(p.dirInfo, parent) || !os.SameFile(p.sourceInfo, info) {
+		return "", errors.New("Source or destination changed. Paste again to review the new path")
+	}
+	if info.IsDir() {
+		inside, err := hasAncestor(dir, info)
 		if err != nil {
 			return "", err
 		}
-		if path == dir && (!os.SameFile(p.dirInfo, parent) || !os.SameFile(p.sourceInfo, info)) {
-			return "", errors.New("Source or destination changed. Paste again to review the new path")
-		}
-		if !info.IsDir() {
-			break
-		}
-		if os.SameFile(info, parent) {
+		if inside {
 			return "", errors.New("Cannot paste a folder inside itself")
-		}
-		if path == filepath.Dir(path) {
-			break
 		}
 	}
 	return dir, nil
 }
 
-func (p CopyPlan) Run(ctx context.Context) (err error) {
+func hasAncestor(resolved string, ancestor os.FileInfo) (bool, error) {
+	for path := resolved; ; path = filepath.Dir(path) {
+		info, err := os.Stat(path)
+		if err != nil {
+			return false, err
+		}
+		if os.SameFile(info, ancestor) {
+			return true, nil
+		}
+		if path == filepath.Dir(path) {
+			return false, nil
+		}
+	}
+}
+
+func (p CopyItem) copy(ctx context.Context) (err error) {
 	dir, err := p.validate()
 	if err != nil {
 		return err

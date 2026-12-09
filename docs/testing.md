@@ -25,7 +25,7 @@ Cross-compiling verifies the build only.
 | Input | Fragmented and malformed key and mouse reports, Esc timing, double-clicks, paging, literal paste and text entry, button clicks at rendered coordinates |
 | Creation, rename and Trash | Existing and replaced entries, nonempty directories, broken links, protected ancestors, cancellation, exact Unicode confirmation and retry after failure |
 | Open, preview and clipboard | Regular-file checks, FIFO rejection, binary and truncated previews, literal command arguments and stdin, command failure, cancellation and retained focus |
-| File paste | Full destination confirmation, conflicting names, copies of directories and links, and changed source or destination |
+| File paste | Same-directory and cross-directory naming, full destination confirmation, individual and bulk conflict choices, cancellation before writing, directory and symlink copies, and changed paths |
 | Settings and history | Editor CLI order and compatibility, malformed settings, atomic preferences, 50-entry limit, deduplication, concurrent saves and stale recent paths |
 | Shell contract | Real bash and zsh processes, option handling, literal paths including trailing newlines, exit codes, stream separation and cancellation |
 | Build tools | License inputs and exclusions, release notes, archive contents and modes, checksums, deterministic source, tag ordering and retry behavior |

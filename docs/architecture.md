@@ -95,9 +95,11 @@ path-copy actions accept `exec.ErrWaitDelay` after a successful exit.
 [Wayland helper](https://github.com/bugaevc/wl-clipboard/blob/master/src/wl-copy.c) · [X11 helper](https://github.com/astrand/xclip/blob/master/xclip.c)
 
 macOS file paste accepts one local `public.file-url` item. It snapshots the
-source and destination directory identities. After confirmation, `/bin/cp -pPR`
-copies into a private staging directory on the destination volume. An exclusive
-rename installs the completed copy at the displayed path.
+source and destination directory identities. Merge review enumerates matching
+directories and collects name choices before copying. After confirmation,
+`/bin/cp -pPR` stages each new entry or subtree on the destination volume.
+An exclusive rename installs each completed entry. A transfer error leaves
+previously installed entries in place.
 [NSPasteboard](https://developer.apple.com/documentation/appkit/nspasteboard)
 
 ## Dependencies

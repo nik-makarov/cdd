@@ -128,3 +128,112 @@ func TestFileClipboardShortcuts(t *testing.T) {
 		}
 	}
 }
+
+func TestPasteConflictButtonsAndFinalConfirmation(t *testing.T) {
+	root := fixture(t)
+	parent := filepath.Join(root, "Alpha")
+	dest := filepath.Join(parent, "project")
+	source := filepath.Join(t.TempDir(), "project")
+	file := "quote '\\n \u754c.txt"
+	for _, dir := range []string{source, dest} {
+		if err := os.MkdirAll(filepath.Join(dir, "nested"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "nested", file), []byte(dir), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(source, "new"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m := focus(t, loadOutline(t, root), "Alpha")
+	m.width, m.height = 36, 26
+	start := func() {
+		t.Helper()
+		m.clipboardEntry("paste-entry")
+		p, err := platform.PrepareCopy(source, m.action.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m.finishAction(m.action, actionResult{entry: p})
+		m.action = externalAction{}
+	}
+	click := func(label string) {
+		t.Helper()
+		if !clickEntryButton(t, &m, label) {
+			t.Fatalf("missing button %q in\n%s", label, m.view())
+		}
+	}
+	review := func(choice platform.PasteChoice) {
+		t.Helper()
+		a := m.action
+		if a.kind != "review-paste" || a.choice != choice || a.paste == nil {
+			t.Fatalf("expected %s, got %+v", choice, a)
+		}
+		m.action = externalAction{}
+		result := runBrowserAction(t.Context(), a)
+		m.finishAction(a, result)
+		if result.err != nil {
+			t.Fatal(result.err)
+		}
+	}
+
+	start()
+	m = press(m, "enter", "")
+	if m.action.kind != "" {
+		t.Fatal("Enter accepted an unresolved conflict")
+	}
+	click("[ Merge  m ]")
+	review(platform.Merge)
+	click("[ Cancel  Esc ]")
+	if m.paste != nil || m.focusedPath() != parent {
+		t.Fatal("cancel did not preserve selection")
+	}
+	if _, err := os.Lstat(filepath.Join(dest, "new")); !os.IsNotExist(err) {
+		t.Fatal("cancel left an unconfirmed copy", err)
+	}
+
+	start()
+	click("[ Skip  s ]")
+	review(platform.Skip)
+	if m.paste != nil || m.notice != "Nothing to paste" {
+		t.Fatal("skipping the root should finish without copying")
+	}
+
+	start()
+	click("[ Merge all  M ]")
+	review(platform.MergeAll)
+	if strings.Contains(m.view(), "[ Merge") || !strings.Contains(m.view(), "[ Skip all  S ]") {
+		t.Fatal("wrong controls for conflicting files", m.view())
+	}
+	click("[ Skip all  S ]")
+	review(platform.SkipAll)
+	m = press(m, "esc", "")
+
+	start()
+	m = press(m, "M", "M")
+	review(platform.MergeAll)
+	click("[ Keep both  k ]")
+	review(platform.KeepBoth)
+	alt := filepath.Join(dest, "nested", strings.TrimSuffix(file, ".txt")+" copy.txt")
+	rendered := strings.Join(strings.Fields(plainFrame(m.view())), "")
+	if !strings.Contains(rendered, strings.Join(strings.Fields(strconv.Quote(alt)), "")) {
+		t.Fatal("missing full alternate path at confirmation", m.view())
+	}
+	m = press(m, "enter", "")
+	a := m.action
+	if a.kind != "paste-entry" {
+		t.Fatal("final confirmation did not queue the copy")
+	}
+	err := runExternalAction(t.Context(), a, "darwin")
+	m.finishAction(a, actionResult{err: err})
+	if err != nil || m.paste != nil || m.selected != "" || m.focusedPath() != parent {
+		t.Fatal("paste did not finish in place", err, m.message)
+	}
+	if data, err := os.ReadFile(alt); err != nil || string(data) != source {
+		t.Fatal("missing incoming file", err)
+	}
+	if data, err := os.ReadFile(filepath.Join(dest, "nested", file)); err != nil || string(data) != dest {
+		t.Fatal("original file changed", err)
+	}
+}

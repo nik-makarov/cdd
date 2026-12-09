@@ -26,7 +26,8 @@ func TestPasteCopiesEntriesExclusively(t *testing.T) {
 		name, path, want string
 		existing         []string
 	}{
-		{"folder", source, filepath.Base(source) + " copy", nil},
+		{"same folder", source, filepath.Base(source) + " copy", nil},
+		{"folder in another directory", source, filepath.Base(source), nil},
 		{"file", file, "a\n.txt", nil},
 		{"broken link", link, "link", nil},
 		{"repeated file", file, "a\n copy.txt", []string{"a\n.txt"}},
@@ -34,7 +35,7 @@ func TestPasteCopiesEntriesExclusively(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			parent := t.TempDir()
-			if tt.path == source {
+			if tt.name == "same folder" {
 				parent = dir
 			}
 			for _, name := range tt.existing {
@@ -43,6 +44,12 @@ func TestPasteCopiesEntriesExclusively(t *testing.T) {
 				}
 			}
 			p, err := PrepareCopy(tt.path, parent)
+			if err == nil && len(tt.existing) > 0 {
+				if p.Conflict() == nil || p.Conflict().CanMerge() {
+					t.Fatal("expected a non-mergeable name conflict")
+				}
+				err = p.Resolve(t.Context(), KeepBoth)
+			}
 			if err != nil || p.destination != filepath.Join(parent, tt.want) {
 				t.Fatalf("prepare: %+v, %v", p, err)
 			}

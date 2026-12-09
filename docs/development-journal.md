@@ -1021,3 +1021,12 @@ entries, keep private data out, and distinguish local work from publication.
   `internal/picker/mutation_test.go`, `docs/usage.md` and `CHANGELOG.md`.
   Picker tests verified editing a multibyte suffix, typing after Backspace,
   replacing the full name by typing first, and cancelling with focus intact.
+- `2026-12-09T17:16:53Z` — Added destination naming and merge review in
+  `internal/platform/entry_copy.go` and `paste_review.go`. Wired conflict
+  buttons, keyboard choices and full path confirmation through `actions.go`,
+  `entry_buttons.go`, `paste.go` and `terminal.go` in `internal/picker/`.
+  Updated `CHANGELOG.md` and the usage, architecture and testing guides in
+  `docs/`. The platform copy and review tests and picker paste tests covered
+  parent aliases, nested conflicts, bulk choices, cancellation, symlink
+  collisions and stopping after a partial transfer. `make check build` and
+  the private pasteboard test passed on macOS arm64. Linux amd64 cross-built.

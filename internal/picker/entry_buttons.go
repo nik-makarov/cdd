@@ -30,7 +30,10 @@ func (m browser) entryButtons() []viewLine {
 	if m.recent.focused || m.creating || m.filtering || m.mutation != nil || m.filePreview != nil || m.paste != nil {
 		return nil
 	}
-	actions := m.entryActions(runtime.GOOS)
+	return m.buttonRows(m.entryActions(runtime.GOOS), width)
+}
+
+func (m browser) buttonRows(actions []keyHint, width int) []viewLine {
 	var rows []viewLine
 	var row viewLine
 	used := 0
@@ -71,10 +74,14 @@ func (m browser) entryButtonAt(x, y int) string {
 		return ""
 	}
 	_, left := m.viewWidth()
+	return buttonAt(line, m.entryActions(runtime.GOOS), left, x)
+}
+
+func buttonAt(line viewLine, actions []keyHint, left, x int) string {
 	for _, part := range line {
 		right := left + termtext.Width(part.text)
 		if x >= left && x < right {
-			for _, action := range m.entryActions(runtime.GOOS) {
+			for _, action := range actions {
 				if action.action == part.text {
 					return action.key
 				}

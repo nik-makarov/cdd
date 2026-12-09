@@ -26,7 +26,7 @@
 - Copy an absolute path with `y` or **Copy Path**. Linux uses `wl-copy` on
   Wayland or `xclip` on X11. On macOS, use `f` to open a directory in Finder
   or Cmd+C/V to copy and paste a file or folder between cdd and Finder. Paste
-  asks for confirmation of the full destination and offers a free name on conflict.
+  asks for confirmation of the full destination.
 - Preview files with Space using Quick Look on macOS or a bounded text viewer
   on Linux. Enter opens a file in its default application and keeps cdd open.
 - Open a directory or file with an installed editor CLI using `z`. The defaults
@@ -41,6 +41,10 @@
 
 ### Changed
 
+- Pasting in the source directory adds a copy suffix. Pasting elsewhere keeps
+  the original name and lets you resolve conflicts before copying. Merge matching
+  folders individually or together, keep both entries, skip one or all conflicts,
+  or cancel the paste.
 - Tree replaces compact list as the default view. Successful view switches
   persist even after cancellation. An old `list` preference opens tree.
 - Scrolling centers the tree selection where space allows. Expanding a folder

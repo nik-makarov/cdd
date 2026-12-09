@@ -135,6 +135,9 @@ func runTerminal(m *browser, input, output *os.File) (err error) {
 			if m.handle(key) {
 				return nil
 			}
+			if key.name == "esc" && m.paste == nil && activeAction.kind == "review-paste" && cancelAction != nil {
+				cancelAction()
+			}
 			if m.action.kind != "" {
 				action := m.action
 				m.action = externalAction{}
@@ -185,6 +188,9 @@ type actionResult struct {
 }
 
 func runBrowserAction(ctx context.Context, action externalAction) actionResult {
+	if action.kind == "review-paste" {
+		return actionResult{action.paste, action.paste.Resolve(ctx, action.choice)}
+	}
 	if runtime.GOOS == "darwin" {
 		switch action.kind {
 		case "prepare-paste", "copy-entry", "copy":
@@ -210,12 +216,15 @@ func (m *browser) finishAction(action externalAction, result actionResult) {
 		m.finishTrash(action, result.err)
 	case "copy", "copy-entry":
 		m.finishCopyPath(action, result.err)
-	case "prepare-paste":
+	case "prepare-paste", "review-paste":
 		if m.paste != nil {
 			if result.err != nil {
 				m.paste, m.message = nil, result.err.Error()
+			} else if result.entry.Empty() {
+				m.paste, m.notice = nil, "Nothing to paste"
 			} else {
 				m.paste.entry = result.entry
+				m.paste.busy, m.paste.scroll = false, 0
 			}
 		}
 	case "paste-entry":

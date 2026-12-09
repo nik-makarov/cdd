@@ -171,12 +171,26 @@ Wayland or `xclip` for X11. A headless session has no supported clipboard.
    copy one local item in Finder and paste it in cdd, or vice versa.
 2. Highlight the destination directory and press Cmd+V or click **Paste**.
    Highlighting a file uses its parent. In panes, `.` uses the current directory.
-3. Check the full **Paste to** path. Up/Down scrolls a long destination.
-   Enter creates the copy. Esc cancels.
+3. In the source directory, cdd suggests a free name such as `report copy.txt`
+   or `report copy 2.txt`. In another directory, it uses the original name.
+   If that name is taken, click a choice or press its key.
+4. Review the full **Paste to** path and any **Keep both at** paths. Up/Down
+   scrolls the list. Enter starts copying. Esc cancels the entire review
+   before anything is written.
 
-Folders include their contents and symlinks are copied as links. A name conflict
-offers a free name such as `report copy.txt` or `report copy 2.txt`. If the
-destination is taken after the prompt opens, paste again to review the new path.
+| Conflict action | Effect |
+| --- | --- |
+| Merge (`m`) | Combine the two folders. Review each conflicting entry inside. |
+| Merge all (Shift+M) | Merge all remaining matching folders in this paste. File and symlink conflicts still need a decision. |
+| Keep both (`k`) | Give the incoming file, folder or link a free copy name. |
+| Skip (`s`) | Leave this entry and its subtree out of the copy. |
+| Skip all (Shift+S) | Skip this and all remaining conflicting entries. Copy entries whose names are free. |
+| Cancel (Esc) | Discard all choices for this paste. |
+
+Existing files keep their contents. Symlinks are copied as links. If a path
+becomes occupied during the transfer, copying stops and completed entries
+remain in place.
+
 If your terminal intercepts Cmd+C/V, use the buttons. Terminals with custom
 mappings can send `ESC [ 99 ; 9 u` or `ESC [ 118 ; 9 u` respectively, without
 the spaces.

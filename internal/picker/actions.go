@@ -18,6 +18,7 @@ type externalAction struct {
 	command string
 	target  *entryMutation
 	paste   *platform.CopyPlan
+	choice  platform.PasteChoice
 }
 
 func regularFile(path string) error {
